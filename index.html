@@ -127,6 +127,7 @@
     .chart-subtitle span { color: #cad1d7; font-family: var(--mono); }
     .timeframes { display: flex; gap: 3px; align-items: center; background: #0d1217; padding: 3px; border: 1px solid #222a32; border-radius: 9px; }
     .timeframe { min-width: 35px; border: 0; border-radius: 6px; padding: 6px 8px; color: #88939e; background: transparent; font-size: 10px; font-weight: 620; cursor: pointer; transition: .16s ease; }
+    .timeframe[data-range="LIVE"] { min-width: 76px; }
     .timeframe:hover { color: #d4dbe0; }
     .timeframe.active { color: #171d17; background: var(--green); }
     .chart-modes { display: flex; gap: 2px; align-items: center; background: #0d1217; padding: 3px; border: 1px solid #222a32; border-radius: 9px; }
@@ -263,6 +264,7 @@
       .chart-controls { width: 100%; align-items: stretch; }
       .timeframes { width: 100%; justify-content: space-between; }
       .timeframe { flex: 1; min-width: 0; padding: 7px 2px; font-size: 9px; }
+      .timeframe[data-range="LIVE"] { flex: 0 0 auto; min-width: max-content; padding: 7px 6px; font-size: 8px; }
       .chart-control-row { justify-content: space-between; flex-wrap: wrap; }
       .chart-resize input { width: min(26vw, 110px); }
       .chart-stage { padding-left: 4px; padding-right: 5px; }
@@ -320,7 +322,7 @@
           <div><h2 class="chart-title">ETH price &amp; volume</h2><div class="chart-subtitle"><span id="chartRangeLabel">Last day</span> · USD · <span id="rangeChange">—</span></div></div>
             <div class="chart-controls">
               <div class="timeframes" role="group" aria-label="Chart time range">
-                <button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
+                <button class="timeframe" data-range="LIVE" title="Live update · rolling 15-minute view with trend estimate">Live update</button><button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
               </div>
               <div class="chart-control-row">
                 <div class="chart-modes" role="group" aria-label="Chart style">
@@ -347,7 +349,7 @@
             <div class="chart-error" id="chartError"><strong id="errorTitle">Market data unavailable</strong><p id="errorMessage">The live feed could not be reached. Check your connection and try again.</p><button class="retry-button" id="retryButton">Try again</button></div>
           </div>
           <div class="chart-legend"><span class="legend-key"><i class="legend-line" id="priceLegendMark"></i><span id="priceLegendLabel">ETH price</span></span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span class="legend-key" id="forecastLegend" hidden><i class="legend-forecast"></i> Trend estimate</span><span id="pointCount"></span></div>
-          <section class="prediction-panel" id="predictionPanel" aria-label="ETH trend estimate">
+          <section class="prediction-panel" id="predictionPanel" aria-label="ETH trend estimate" hidden>
             <div class="prediction-head"><div><span class="prediction-title">Experimental trend estimate</span><span class="prediction-horizon" id="predictionHorizon">Waiting for market data</span></div><strong class="prediction-value" id="predictionValue">—</strong></div>
             <p class="prediction-summary" id="predictionSummary">The estimate will appear when price history loads.</p>
             <div class="prediction-method" id="predictionMethod">Low-confidence trend extrapolation · no news sentiment · not a price target.</div>
@@ -421,6 +423,7 @@
       const CHART_PREFS_KEY = "etherwatch-chart-preferences-v1";
       const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", livePrice: null, lastTradeId: null, ws: null, wsConnected: false, wsRetryDelay: 1000, wsRetryTimer: null, wsLastMessageAt: 0, wsWatchdog: null, chartFramePending: false, lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
+        "LIVE": { seconds: 900, granularity: 60, label: "Live update · last 15 minutes", forecastSteps: 10, forecastLabel: "Next 10 min", capPct: 1.5 },
         "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes", forecastSteps: 15, forecastLabel: "Next 15 min", capPct: 1.5 },
         "1D": { seconds: 86400, granularity: 300, label: "Last day", forecastSteps: 12, forecastLabel: "Next hour", capPct: 2.5 },
         "1W": { seconds: 604800, granularity: 3600, label: "Last week", forecastSteps: 6, forecastLabel: "Next 6 hours", capPct: 4 },
@@ -848,7 +851,10 @@
       }
       function updatePredictionPanel(estimate, atLatest) {
         const legend = $("forecastLegend");
-        legend.hidden = !estimate || !atLatest;
+        const predictionMode = state.range === "LIVE";
+        $("predictionPanel").hidden = !predictionMode;
+        legend.hidden = !predictionMode || !estimate || !atLatest;
+        if (!predictionMode) return;
         if (!estimate) {
           $("predictionHorizon").textContent = "Waiting for enough price history";
           $("predictionValue").textContent = "—";
@@ -880,9 +886,9 @@
         if (!points.length) return;
         const left = 63, right = width - 13, top = 17, plotBottom = height - 87, volTop = height - 61, volBottom = height - 30;
         const atLatest = visible.start + visible.count >= state.candles.length;
-        const estimate = buildTrendEstimate(state.candles);
+        const estimate = state.range === "LIVE" ? buildTrendEstimate(state.candles) : null;
         updatePredictionPanel(estimate, atLatest);
-        const showForecast = Boolean(estimate && atLatest);
+        const showForecast = Boolean(state.range === "LIVE" && estimate && atLatest);
         const forecastWidth = showForecast ? Math.max(40, Math.min(92, (right - left) * .16)) : 0;
         const actualRight = right - forecastWidth;
         const values = state.chartMode === "bars"
@@ -956,7 +962,7 @@
         ticks.forEach((idx, slot) => {
           if (used.has(idx)) return; used.add(idx);
           const date = new Date(points[idx].time * 1000);
-          const label = state.range === "15M" || state.range === "1D" ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : date.toLocaleDateString([], { month: "short", day: "numeric" });
+          const label = state.range === "LIVE" || state.range === "15M" || state.range === "1D" ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : date.toLocaleDateString([], { month: "short", day: "numeric" });
           ctx.textAlign = slot === 0 ? "left" : slot === ticks.length - 1 ? "right" : "center"; ctx.fillText(label, xAt(idx), height - 12);
         });
         ctx.textAlign = "left"; ctx.fillStyle = "#6f7b87"; ctx.font = '9px "SFMono-Regular", Consolas, monospace'; ctx.fillText("VOL", left, volBottom + 10);
@@ -1026,7 +1032,7 @@
         const canvas = $("priceChart"), rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left, left = 63;
         const atLatest = visible.start + visible.count >= state.candles.length;
-        const forecastWidth = atLatest && buildTrendEstimate(state.candles) ? Math.max(40, Math.min(92, (rect.width - 76) * .16)) : 0;
+        const forecastWidth = state.range === "LIVE" && atLatest && buildTrendEstimate(state.candles) ? Math.max(40, Math.min(92, (rect.width - 76) * .16)) : 0;
         const right = rect.width - 13 - forecastWidth;
         const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / Math.max(1, right - left)) * (points.length - 1))));
         const p = points[index], tooltip = $("chartTooltip"), stageRect = $("chartStage").getBoundingClientRect();
@@ -1131,8 +1137,8 @@
       $("retryButton").addEventListener("click", refreshAll);
       document.querySelectorAll(".timeframe").forEach((button) => button.addEventListener("click", async () => {
         const range = button.dataset.range;
-        document.querySelectorAll(".timeframe").forEach((b) => b.classList.toggle("active", b === button));
         await loadChart(range);
+        if (state.range === range) document.querySelectorAll(".timeframe").forEach((b) => b.classList.toggle("active", b === button));
       }));
       let resizeTimer;
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawChart, 100); });

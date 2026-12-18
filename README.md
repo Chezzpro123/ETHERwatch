@@ -10,13 +10,13 @@ The repository and Pages site are public, so anyone with the URL can view them. 
 ## Dashboard
 
 - ETH/USD price, 24-hour range, and Coinbase exchange volume
-- Resizable price and volume chart with line or OHLC bar modes, wheel/button zoom, and drag panning: 15m, 1d, 1w, 1m, 3m, 1y, and 2y; chart style and height are saved in this browser
+- Resizable price and volume chart with line or OHLC bar modes, wheel/button zoom, and drag panning. The Live update mode shows a rolling 15-minute view and is the only mode with the trend estimate; historical ranges are 15m, 1d, 1w, 1m, 3m, 1y, and 2y. Chart style and height are saved in this browser.
 - ETH/BTC spot rate
 - Estimated ETH market cap, total supply, net daily issuance rate, and validator stake
 - Ethereum DeFi TVL, network fees, DEX volume, and base fee
 - Reference holding calculator using the ETH amount and average buy price entered by you, with USD or PHP display
 - Coinbase WebSocket ETH-USD trade updates as trades occur, with a REST fallback if the stream disconnects
-- An experimental, low-confidence trend extrapolation under the chart. It projects recent price history over the selected range's next short horizon; it does not use news sentiment and is not a reliable price prediction.
+- An experimental, low-confidence trend extrapolation under the chart in Live update mode. It projects recent price history over the next 10 minutes; it does not use news sentiment and is not a reliable price prediction.
 
 ## Data sources and refresh cadence
 
