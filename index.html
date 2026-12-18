@@ -322,14 +322,14 @@
       </section>
 
       <section class="network-grid" aria-label="Ethereum network activity">
-        <article class="card network-card"><div class="network-label"><span>Market cap · estimate</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="marketCap">—</div><div class="network-note">Coinbase spot price × total ETH supply</div></article>
-        <article class="card network-card"><div class="network-label"><span>Total ETH supply</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="ethSupply">—</div><div class="network-note">Live supply ledger</div></article>
-        <article class="card network-card"><div class="network-label"><span>Net issuance · 24h</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="netIssuance">—</div><div class="network-note">Issuance minus burn</div></article>
-        <article class="card network-card"><div class="network-label"><span>ETH staked</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="stakedEth">—</div><div class="network-note">Active validator stake</div></article>
+        <article class="card network-card"><div class="network-label"><span>Market cap · estimate</span><a class="metric-source" href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data ↗</a></div><div class="network-value" id="marketCap">—</div><div class="network-note" id="marketCapNote">Coinbase spot × ETHWatch supply</div></article>
+        <article class="card network-card"><div class="network-label"><span>Total ETH supply</span><a class="metric-source" href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data ↗</a></div><div class="network-value" id="ethSupply">—</div><div class="network-note" id="ethSupplyNote">Supply ledger</div></article>
+        <article class="card network-card"><div class="network-label"><span>Net issuance · /day</span><a class="metric-source" href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data ↗</a></div><div class="network-value" id="netIssuance">—</div><div class="network-note" id="netIssuanceNote">Issuance rate minus burn rate</div></article>
+        <article class="card network-card"><div class="network-label"><span>ETH staked</span><a class="metric-source" href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data ↗</a></div><div class="network-value" id="stakedEth">—</div><div class="network-note" id="stakedEthNote">Validator balance on beacon chain</div></article>
         <article class="card network-card"><div class="network-label"><span>DeFi TVL</span><a class="metric-source" href="https://defillama.com/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="networkTvl">—</div><div class="network-note">Value locked on Ethereum</div></article>
         <article class="card network-card"><div class="network-label"><span>Network fees · 24h</span><a class="metric-source" href="https://defillama.com/fees/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="networkFees">—</div><div class="network-note">Fees paid across Ethereum</div></article>
         <article class="card network-card"><div class="network-label"><span>DEX volume · 24h</span><a class="metric-source" href="https://defillama.com/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="dexVolume">—</div><div class="network-note">Decentralized exchange activity</div></article>
-        <article class="card network-card"><div class="network-label"><span>Base fee</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Latest block ↗</a></div><div class="network-value" id="gasPrice">—</div><div class="network-note" id="gasNote">Current block · gwei</div></article>
+        <article class="card network-card"><div class="network-label"><span>Base fee</span><a class="metric-source" href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data ↗</a></div><div class="network-value" id="gasPrice">—</div><div class="network-note" id="gasNote">Current base fee · gwei</div></article>
       </section>
 
       <section class="bottom-grid" aria-label="Market data sources">
@@ -340,10 +340,12 @@
         <article class="card feed-card">
           <div class="feed-heading"><h2>Market data feed</h2><span class="feed-source">PUBLIC APIS</span></div>
           <div class="feed-line"><div class="feed-meta">Price and candles<strong>Coinbase Exchange</strong></div><div class="feed-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg><span>Quotes 1m · charts 5m</span></div></div>
+          <div class="feed-line"><div class="feed-meta">Supply, issuance, staking, gas<strong>ETHWatch snapshot</strong></div><div class="feed-refresh"><span>Refreshes every 15m</span></div></div>
+          <div class="network-note" id="ethWatchUpdated">ETHWatch snapshot loading…</div>
         </article>
       </section>
 
-      <footer><div>Market data is informational and can be delayed, incomplete, or unavailable. Market cap is estimated from price × total supply. Your reference holding stays in this browser and is not sent to an exchange.</div><div class="footer-right">Sources: <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-stats" target="_blank" rel="noopener">Coinbase</a> · <a href="https://api-docs.defillama.com/" target="_blank" rel="noopener">DeFiLlama</a> · <a href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">ETH Supply</a></div></footer>
+      <footer><div>Market data is informational and can be delayed, incomplete, or unavailable. Market cap is estimated from Coinbase spot price × ETHWatch total supply. Your reference holding stays in this browser and is not sent to an exchange.</div><div class="footer-right">Sources: <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-stats" target="_blank" rel="noopener">Coinbase</a> · <a href="https://api-docs.defillama.com/" target="_blank" rel="noopener">DeFiLlama</a> · <a href="https://data.ethwatch.org/snapshot.json" target="_blank" rel="noopener">ETHWatch data</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; market cap is calculated here)</div></footer>
     </main>
   </div>
 
@@ -353,9 +355,10 @@
       const API = "https://api.exchange.coinbase.com/products/ETH-USD";
       const MARKET_API = "https://api.exchange.coinbase.com";
       const LLAMA_API = "https://api.llama.fi";
+      const ETHWATCH_API = "https://data.ethwatch.org/snapshot.json";
       const $ = (id) => document.getElementById(id);
       const HOLDING_KEY = "etherwatch-reference-holding-v1";
-      const state = { stats: null, candles: [], range: "1D", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const state = { stats: null, supply: null, candles: [], range: "1D", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
         "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes" },
         "1D": { seconds: 86400, granularity: 300, label: "Last day" },
@@ -417,6 +420,7 @@
         $("changeCaption").textContent = `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta), 2)} vs. 24h open`;
         $("heroLow").textContent = money(low, 2);
         $("heroHigh").textContent = money(high, 2);
+        if (Number.isFinite(state.supply) && state.supply > 0) $("marketCap").textContent = moneyShort(last * state.supply);
         const position = high > low ? Math.max(0, Math.min(100, ((last - low) / (high - low)) * 100)) : 50;
         $("rangeTrack").style.setProperty("--range-position", `${position}%`);
         $("statHigh").textContent = money(high, 2);
@@ -460,40 +464,73 @@
         }
       }
       async function loadSupplyData() {
-        const results = await Promise.allSettled([
-          getJson("https://ethsupply.fyi/api/live"),
-          getJson("https://ethsupply.fyi/api/history?range=24h")
-        ]);
-        const liveResult = results[0], historyResult = results[1];
-        if (liveResult.status === "fulfilled") {
-          const data = liveResult.value;
-          const rawSupply = data?.supply?.totalWei?.value;
-          const supply = rawSupply ? Number(rawSupply) / 1e18 : NaN;
-          if (Number.isFinite(supply) && supply > 0) {
+        try {
+          const data = await getJson(ETHWATCH_API);
+          const metricStatus = (key) => {
+            const metric = data?.meta?.metrics?.[key];
+            const asOf = Date.parse(metric?.asOf ?? data?.generatedAt);
+            const ageMs = Date.now() - asOf;
+            if (!["live", "fallback"].includes(metric?.status) || !Number.isFinite(asOf) || ageMs < -5 * 60000 || ageMs > 60 * 60000) return "unavailable";
+            return metric.status;
+          };
+          const markNote = (id, label, status) => {
+            $(id).textContent = `${label} · ${status}`;
+          };
+          const supply = Number(data?.supply?.total);
+          const supplyStatus = metricStatus("supply.total");
+          if (supplyStatus !== "unavailable" && Number.isFinite(supply) && supply > 0) {
+            state.supply = supply;
             $("ethSupply").textContent = `${compact(supply)} ETH`;
             const price = state.stats ? Number(state.stats.last) : NaN;
             if (Number.isFinite(price)) $("marketCap").textContent = moneyShort(price * supply);
+          } else {
+            state.supply = null;
+            $("ethSupply").textContent = "—";
+            $("marketCap").textContent = "—";
           }
-          const activeStakeGwei = Number(data?.staking?.activeBalanceGwei?.value);
-          if (Number.isFinite(activeStakeGwei) && activeStakeGwei > 0) $("stakedEth").textContent = `${compact(activeStakeGwei / 1e9)} ETH`;
-          const blocks = Array.isArray(data?.liveBlocks) ? data.liveBlocks : [];
-          const latestBlock = blocks.reduce((latest, block) => Number(block.timestamp) > Number(latest?.timestamp) ? block : latest, null);
-          const baseFeeGwei = latestBlock ? Number(latestBlock.baseFeePerGas) / 1e9 : NaN;
-          if (Number.isFinite(baseFeeGwei) && baseFeeGwei > 0) {
-            $("gasPrice").textContent = `${fmtNum(baseFeeGwei, 2)} gwei`;
+          markNote("ethSupplyNote", "ETHWatch supply", supplyStatus);
+          markNote("marketCapNote", "Coinbase price × ETHWatch supply", supplyStatus);
+
+          const netPerDay = Number(data?.issuance?.netPerDay);
+          const issuanceStatus = metricStatus("issuance.status");
+          if (issuanceStatus !== "unavailable" && Number.isFinite(netPerDay)) {
+            $("netIssuance").textContent = `${netPerDay >= 0 ? "+" : "−"}${fmtNum(Math.abs(netPerDay), 2)} ETH/day`;
+            $("netIssuance").style.color = netPerDay > 0 ? "#ffca70" : netPerDay < 0 ? "#b6f36b" : "#eef1f3";
+          } else $("netIssuance").textContent = "—";
+          markNote("netIssuanceNote", "ETHWatch issuance − burn", issuanceStatus);
+
+          const staked = Number(data?.staking?.totalStaked);
+          const stakingStatus = metricStatus("staking.totalStaked");
+          if (stakingStatus !== "unavailable" && Number.isFinite(staked) && staked > 0) $("stakedEth").textContent = `${compact(staked)} ETH`;
+          else $("stakedEth").textContent = "—";
+          markNote("stakedEthNote", "ETHWatch validator balances", stakingStatus);
+
+          const baseFeeGwei = Number(data?.gas?.baseFee);
+          const gasStatus = metricStatus("gas.baseFee");
+          if (gasStatus !== "unavailable" && Number.isFinite(baseFeeGwei) && baseFeeGwei >= 0) {
+            $("gasPrice").textContent = `${fmtNum(baseFeeGwei, 3)} gwei`;
             const price = state.stats ? Number(state.stats.last) : NaN;
             const baseFeeOnly = Number.isFinite(price) ? money(21000 * baseFeeGwei * 1e-9 * price, 3) : "—";
-            $("gasNote").textContent = `Latest block · 21k gas floor ${baseFeeOnly} (tip excluded)`;
+            $("gasNote").textContent = `ETHWatch ${gasStatus} · 21k gas floor ${baseFeeOnly} (tip excluded)`;
+          } else {
+            $("gasPrice").textContent = "—";
+            $("gasNote").textContent = `ETHWatch ${gasStatus} · current base fee`;
           }
-        } else { console.warn("ETH supply feed unavailable", liveResult.reason); }
-        if (historyResult.status === "fulfilled") {
-          const rawNet = historyResult.value?.summary?.netWei;
-          const net = rawNet === null || rawNet === undefined ? NaN : Number(rawNet) / 1e18;
-          if (Number.isFinite(net)) {
-            $("netIssuance").textContent = `${net >= 0 ? "+" : "−"}${fmtNum(Math.abs(net), 2)} ETH`;
-            $("netIssuance").style.color = net > 0 ? "#ffca70" : net < 0 ? "#b6f36b" : "#eef1f3";
+
+          const snapshotAt = Date.parse(data?.generatedAt);
+          const ageMinutes = Number.isFinite(snapshotAt) ? Math.max(0, Math.floor((Date.now() - snapshotAt) / 60000)) : NaN;
+          const ageText = Number.isFinite(ageMinutes) ? (ageMinutes < 1 ? "just now" : `${ageMinutes}m ago`) : "time unavailable";
+          $("ethWatchUpdated").textContent = `ETHWatch snapshot generated ${ageText} · metrics are hidden when their source is stale or unavailable`;
+        } catch (error) {
+          console.warn("ETHWatch feed unavailable", error);
+          state.supply = null;
+          for (const id of ["marketCap", "ethSupply", "netIssuance", "stakedEth", "gasPrice"]) $(id).textContent = "—";
+          $("ethWatchUpdated").textContent = "ETHWatch feed unavailable · refresh to retry";
+          for (const id of ["ethSupplyNote", "marketCapNote", "netIssuanceNote", "stakedEthNote", "gasNote"]) {
+            if (id === "gasNote") $(id).textContent = "ETHWatch unavailable · current base fee";
+            else $(id).textContent = "ETHWatch unavailable";
           }
-        } else { console.warn("ETH supply history unavailable", historyResult.reason); }
+        }
       }
       function updateClock() {
         const now = state.lastUpdated;

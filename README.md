@@ -1,27 +1,31 @@
 # Etherwatch
 
-A local Ethereum market dashboard. Open `index.html` in a browser. It uses live public market and Ethereum network APIs; no sample market prices or wallet connection are used.
+Live Ethereum market dashboard, published with GitHub Pages.
+
+- **Website:** https://chezzpro123.github.io/ETHERwatch/
+- **GitHub repository:** https://github.com/Chezzpro123/ETHERwatch
+
+The repository and Pages site are public, so anyone with the URL can view them. The reference holding calculator is stored only in the browser's local storage; it is not sent to an exchange or saved in this repository.
 
 ## Dashboard
 
 - ETH/USD price, 24-hour range, and Coinbase exchange volume
 - Price and volume chart: 15m, 1d, 1w, 1m, 3m, 1y, and 2y, with the selected range's price change
 - ETH/BTC spot rate
-- Estimated ETH market cap, total supply, 24-hour net issuance, and active stake
-- Ethereum DeFi TVL, network fees, DEX volume, and latest block base fee
-- A reference holding calculator using an ETH amount and average buy price entered by you
-
-The reference holding is stored in this browser's local storage. It is not sent to an exchange or saved in the Git repository. Use **Clear** to remove it.
+- Estimated ETH market cap, total supply, net daily issuance rate, and validator stake
+- Ethereum DeFi TVL, network fees, DEX volume, and base fee
+- Reference holding calculator using the ETH amount and average buy price entered by you
 
 ## Data sources and refresh cadence
 
-- Coinbase Exchange public API: ETH/USD price and candles, 24-hour stats, ETH/BTC, and BTC/USD. Quote and stats refresh every minute; the selected chart refreshes every five minutes.
-- DeFiLlama free API: Ethereum DeFi TVL, chain fees, and DEX volume. These metrics refresh every five minutes and may have a different update delay than exchange prices.
-- ETH Supply public API: total supply, staking, 24-hour issuance/burn, and latest block base fee. The estimated market cap multiplies the Coinbase spot price by this total supply.
+- Coinbase Exchange public API: ETH/USD, ETH/BTC, BTC/USD, market stats, and candles. Quotes refresh every minute; the selected chart refreshes every five minutes.
+- DeFiLlama public API: Ethereum DeFi TVL, fees, and DEX volume. These metrics refresh every five minutes.
+- [ETHWatch snapshot](https://data.ethwatch.org/snapshot.json): total supply, net daily issuance rate, staked ETH, and base fee. It refreshes every 15 minutes. The dashboard shows a metric only when ETHWatch marks its source live or fallback and its timestamp is under one hour old.
 
-The 1y and 2y charts use daily candles. The exchange's candle API limits each request, so longer ranges are loaded in chunks. The gas-cost figure is a base-fee-only floor for a 21,000-gas transfer; it excludes the priority tip. If a feed is unavailable, that metric stays blank and can be retried by refreshing the page.
+ETHWatch data is attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The market-cap estimate is calculated here by multiplying Coinbase's spot price by ETHWatch's total supply.
 
-## Local Git
+The 1y and 2y charts use daily candles. Longer ranges are loaded in chunks because the exchange candle API limits the number of candles per request. The transfer gas-cost figure is a base-fee-only estimate for a 21,000-gas transfer; it excludes the priority tip.
 
-This folder is prepared as its own Git repository. The intended GitHub visibility is **private** to match a local personal dashboard.
+## Run locally
 
+Open `index.html` in a browser. The page uses public APIs and needs an internet connection for live values.
