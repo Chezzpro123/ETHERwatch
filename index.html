@@ -76,6 +76,14 @@
     main { width: min(1280px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0 52px; }
     .eyebrow { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
     .page-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+    .page-heading-tools { display: flex; align-items: flex-end; gap: 12px; padding-bottom: 3px; }
+    .display-currency-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .currency-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #10151b; }
+    .currency-toggle-label { padding: 0 5px; color: #8995a0; font-size: 9px; }
+    .currency-button { min-width: 34px; border: 0; border-radius: 6px; padding: 5px 7px; color: #88939e; background: transparent; font-size: 9px; font-weight: 650; cursor: pointer; }
+    .currency-button:hover { color: #d4dbe0; }
+    .currency-button.active { color: #171d17; background: var(--green); }
+    .currency-rate-note { color: #75818c; font-size: 8px; white-space: nowrap; }
     h1 { margin: 8px 0 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.055em; line-height: 1.05; font-weight: 690; }
     .page-date { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; padding-bottom: 3px; }
     .page-date svg { width: 14px; height: 14px; }
@@ -251,6 +259,8 @@
       .icon-button { width: 33px; height: 33px; }
       main { width: calc(100% - 28px); padding: 24px 0 35px; }
       .page-heading { align-items: flex-start; }
+      .page-heading-tools { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+      .currency-rate-note { display: none; }
       .page-date { max-width: 100px; text-align: right; line-height: 1.4; }
       .page-date svg { flex-shrink: 0; }
       .price-card { padding: 21px 19px 19px; }
@@ -299,12 +309,22 @@
     <main id="overview">
       <div class="page-heading">
         <div><div class="eyebrow">Ethereum market</div><h1>ETH overview</h1></div>
-        <div class="page-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span id="updatedText">Connecting to market data</span></div>
+        <div class="page-heading-tools">
+          <div class="display-currency-wrap">
+            <div class="currency-toggle" role="group" aria-label="Dashboard display currency">
+              <span class="currency-toggle-label">Display</span>
+              <button type="button" class="currency-button active" data-display-currency="USD" aria-pressed="true">USD</button>
+              <button type="button" class="currency-button" data-display-currency="PHP" aria-pressed="false">PHP</button>
+            </div>
+            <span class="currency-rate-note" id="displayRateNote">PHP uses a dated reference rate</span>
+          </div>
+          <div class="page-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span id="updatedText">Connecting to market data</span></div>
+        </div>
       </div>
 
       <section class="hero-grid" aria-label="Ethereum price overview">
         <article class="card price-card">
-          <div class="asset-label"><span class="eth-token"><svg viewBox="0 0 24 36" fill="none"><path d="M12 1 2.5 18.2 12 14l9.5 4.2L12 1Z" fill="#d0c2ff"/><path d="m2.5 20.1 9.5 14.8 9.5-14.8L12 24.5l-9.5-4.4Z" fill="#9d8bdb"/></svg></span>Ethereum <span class="ticker">ETH / USD</span></div>
+          <div class="asset-label"><span class="eth-token"><svg viewBox="0 0 24 36" fill="none"><path d="M12 1 2.5 18.2 12 14l9.5 4.2L12 1Z" fill="#d0c2ff"/><path d="m2.5 20.1 9.5 14.8 9.5-14.8L12 24.5l-9.5-4.4Z" fill="#9d8bdb"/></svg></span>Ethereum <span class="ticker" id="priceTicker">ETH / USD</span></div>
           <div class="price-row"><div class="price-number loading" id="currentPrice">—</div><div class="change-pill" id="dayChange">—</div></div>
           <div class="price-caption"><span>24 hour change</span><span class="separator"></span><span id="changeCaption">Coinbase Exchange market</span></div>
           <div class="range-row" aria-label="Price position in the 24 hour range"><div class="range-label">24h low <strong id="heroLow">—</strong></div><div class="range-track" id="rangeTrack"></div><div class="range-label">24h high <strong id="heroHigh">—</strong></div></div>
@@ -319,7 +339,7 @@
       <section class="content-grid" id="chart" aria-label="Market chart and statistics">
         <article class="card chart-card">
           <div class="chart-head">
-          <div><h2 class="chart-title">ETH price &amp; volume</h2><div class="chart-subtitle"><span id="chartRangeLabel">Last day</span> · USD · <span id="rangeChange">—</span></div></div>
+          <div><h2 class="chart-title">ETH price &amp; volume</h2><div class="chart-subtitle"><span id="chartRangeLabel">Last day</span> · <span id="chartCurrency">USD</span> · <span id="rangeChange">—</span></div></div>
             <div class="chart-controls">
               <div class="timeframes" role="group" aria-label="Chart time range">
                 <button class="timeframe" data-range="LIVE" title="Live update · rolling 15-minute view with trend estimate">Live update</button><button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
@@ -357,7 +377,7 @@
         </article>
         <div class="side-stack">
           <article class="card stats-card">
-            <div class="card-title-row"><h2>24 hour stats</h2><span class="caption">ETH-USD</span></div>
+            <div class="card-title-row"><h2>24 hour stats</h2><span class="caption" id="statPair">ETH-USD</span></div>
             <div class="stat-list">
               <div class="stat-line"><span>24h high</span><strong id="statHigh">—</strong></div>
               <div class="stat-line"><span>24h low</span><strong id="statLow">—</strong></div>
@@ -368,10 +388,9 @@
           </article>
           <article class="card calc-card">
             <div class="card-title-row"><h2>Reference holding</h2><span class="caption">Your sample position</span></div>
-            <div class="calc-intro">Enter an ETH amount and average buy price to estimate your position.</div>
+            <div class="calc-intro">Enter an ETH amount and average buy price. Values follow the dashboard currency.</div>
             <div class="input-wrap"><label for="holdingAmount">ETH held</label><div class="input-box"><input id="holdingAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Reference ETH amount"/><span class="input-suffix">ETH</span></div></div>
             <div class="input-wrap"><label for="holdingCost">Average buy price</label><div class="input-box"><input id="holdingCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Average ETH purchase price"/><span class="input-suffix" id="holdingCostSuffix">USD / ETH</span></div></div>
-            <div class="input-wrap"><label for="holdingCurrency">Holding currency</label><div class="input-box"><select id="holdingCurrency" aria-label="Reference holding currency"><option value="USD">USD · US dollar</option><option value="PHP">PHP · Philippine peso</option></select></div></div>
             <div class="calc-note"><span id="fxRateText">Loading USD/PHP reference rate…</span> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a></div>
             <div class="holding-results">
               <div class="calc-result"><span>Current value</span><strong id="holdingValue">—</strong></div>
@@ -421,7 +440,8 @@
       const $ = (id) => document.getElementById(id);
       const HOLDING_KEY = "etherwatch-reference-holding-v1";
       const CHART_PREFS_KEY = "etherwatch-chart-preferences-v1";
-      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", livePrice: null, lastTradeId: null, ws: null, wsConnected: false, wsRetryDelay: 1000, wsRetryTimer: null, wsLastMessageAt: 0, wsWatchdog: null, chartFramePending: false, lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const CURRENCY_PREFS_KEY = "etherwatch-display-currency-v1";
+      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, displayCurrency: "USD", displayCurrencySaved: false, holdingCurrency: "USD", crossRates: null, networkMetrics: { tvl: null, fees: null, dexVolume: null }, baseFeeGwei: null, baseFeeStatus: "unavailable", livePrice: null, lastTradeId: null, ws: null, wsConnected: false, wsRetryDelay: 1000, wsRetryTimer: null, wsLastMessageAt: 0, wsWatchdog: null, chartFramePending: false, lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
         "LIVE": { seconds: 900, granularity: 60, label: "Live update · last 15 minutes", forecastSteps: 10, forecastLabel: "Next 10 min", capPct: 1.5 },
         "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes", forecastSteps: 15, forecastLabel: "Next 15 min", capPct: 1.5 },
@@ -432,11 +452,63 @@
         "1Y": { seconds: 31536000, granularity: 86400, label: "Last year", forecastSteps: 7, forecastLabel: "Next 7 days", capPct: 12 },
         "2Y": { seconds: 63072000, granularity: 86400, label: "Last 2 years", forecastSteps: 14, forecastLabel: "Next 14 days", capPct: 15 }
       };
-      const money = (n, digits) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits ?? 2, maximumFractionDigits: digits ?? 2 }).format(n) : "—";
       const currencyMoney = (n, currency, digits = 2) => Number.isFinite(n) ? new Intl.NumberFormat(currency === "PHP" ? "en-PH" : "en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n) : "—";
-      const moneyShort = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
+      function convertCurrencyAmount(value, from, to) {
+        if (!Number.isFinite(value)) return NaN;
+        if (from === to) return value;
+        if (!Number.isFinite(state.usdToPhp) || state.usdToPhp <= 0) return NaN;
+        return from === "USD" ? value * state.usdToPhp : value / state.usdToPhp;
+      }
+      const toDisplayCurrency = (n) => convertCurrencyAmount(n, "USD", state.displayCurrency);
+      const money = (n, digits) => currencyMoney(toDisplayCurrency(n), state.displayCurrency, digits ?? 2);
+      const moneyShort = (n) => Number.isFinite(toDisplayCurrency(n)) ? new Intl.NumberFormat(state.displayCurrency === "PHP" ? "en-PH" : "en-US", { style: "currency", currency: state.displayCurrency, notation: "compact", maximumFractionDigits: 2 }).format(toDisplayCurrency(n)) : "—";
       const compact = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
       const fmtNum = (n, max = 2) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { maximumFractionDigits: max }).format(n) : "—";
+      function updateCurrencyControls() {
+        document.querySelectorAll("[data-display-currency]").forEach((button) => {
+          const active = button.dataset.displayCurrency === state.displayCurrency;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        const rate = Number.isFinite(state.usdToPhp) ? `1 USD = ${fmtNum(state.usdToPhp, 4)} PHP · ${state.fxRateDate || "reference rate"}` : "USD/PHP reference rate unavailable";
+        $("displayRateNote").textContent = state.displayCurrency === "PHP" ? rate : `PHP option · ${rate}`;
+        $("displayRateNote").title = rate;
+        $("priceTicker").textContent = `ETH / ${state.displayCurrency}`;
+        $("chartCurrency").textContent = state.displayCurrency;
+        $("statPair").textContent = `ETH-${state.displayCurrency}`;
+      }
+      function renderCrossRate() {
+        if (!state.crossRates) return;
+        const { ethBtc, btcUsd } = state.crossRates;
+        $("ethBtcPrice").textContent = Number.isFinite(ethBtc) ? `${ethBtc.toFixed(5)} BTC` : "—";
+        $("btcSpotPrice").textContent = Number.isFinite(btcUsd) ? money(btcUsd, 0) : "—";
+      }
+      function renderNetworkMoney() {
+        $("networkTvl").textContent = moneyShort(state.networkMetrics.tvl);
+        $("networkFees").textContent = moneyShort(state.networkMetrics.fees);
+        $("dexVolume").textContent = moneyShort(state.networkMetrics.dexVolume);
+      }
+      function renderGasNote() {
+        const status = state.baseFeeStatus || "unavailable";
+        if (status !== "unavailable" && Number.isFinite(state.baseFeeGwei) && state.baseFeeGwei >= 0) {
+          $("gasPrice").textContent = `${fmtNum(state.baseFeeGwei, 3)} gwei`;
+          const price = state.stats ? Number(state.stats.last) : NaN;
+          const baseFeeOnly = Number.isFinite(price) ? money(21000 * state.baseFeeGwei * 1e-9 * price, 3) : "—";
+          $("gasNote").textContent = `ETHWatch ${status} · 21k gas floor ${baseFeeOnly} (tip excluded)`;
+        } else {
+          $("gasPrice").textContent = "—";
+          $("gasNote").textContent = `ETHWatch ${status} · current base fee`;
+        }
+      }
+      function renderCurrencyValues() {
+        updateCurrencyControls();
+        if (state.stats) updateStats(state.stats);
+        renderCrossRate();
+        renderNetworkMoney();
+        renderGasNote();
+        if (state.candles.length) drawChart();
+        recalcHolding();
+      }
       function setBusy(busy) {
         state.loading = busy;
         $("refreshButton").style.opacity = busy ? ".55" : "1";
@@ -494,6 +566,7 @@
         $("statVolume30").textContent = `${compact(volume30)} ETH`;
         $("statOpen").textContent = money(open, 2);
         recalcHolding();
+        renderGasNote();
       }
       function setMarketStatus(mode, label, detail) {
         const badge = $("marketStatus");
@@ -603,9 +676,8 @@
         }, 5000);
       }
       function updateCrossRate(ethBtc, btcUsd) {
-        const ratio = Number(ethBtc.price), btc = Number(btcUsd.last);
-        $("ethBtcPrice").textContent = Number.isFinite(ratio) ? `${ratio.toFixed(5)} BTC` : "—";
-        $("btcSpotPrice").textContent = Number.isFinite(btc) ? money(btc, 0) : "—";
+        state.crossRates = { ethBtc: Number(ethBtc.price), btcUsd: Number(btcUsd.last) };
+        renderCrossRate();
       }
       async function loadCrossRate() {
         try {
@@ -626,14 +698,11 @@
         const [chainsResult, feesResult, dexResult] = results;
         if (chainsResult.status === "fulfilled" && Array.isArray(chainsResult.value)) {
           const ethereum = chainsResult.value.find((chain) => chain.name?.toLowerCase() === "ethereum");
-          if (Number.isFinite(Number(ethereum?.tvl))) $("networkTvl").textContent = moneyShort(Number(ethereum.tvl));
+          if (Number.isFinite(Number(ethereum?.tvl))) state.networkMetrics.tvl = Number(ethereum.tvl);
         }
-        if (feesResult.status === "fulfilled" && Number.isFinite(Number(feesResult.value?.total24h))) {
-          $("networkFees").textContent = moneyShort(Number(feesResult.value.total24h));
-        }
-        if (dexResult.status === "fulfilled" && Number.isFinite(Number(dexResult.value?.total24h))) {
-          $("dexVolume").textContent = moneyShort(Number(dexResult.value.total24h));
-        }
+        if (feesResult.status === "fulfilled" && Number.isFinite(Number(feesResult.value?.total24h))) state.networkMetrics.fees = Number(feesResult.value.total24h);
+        if (dexResult.status === "fulfilled" && Number.isFinite(Number(dexResult.value?.total24h))) state.networkMetrics.dexVolume = Number(dexResult.value.total24h);
+        renderNetworkMoney();
       }
       async function loadSupplyData() {
         try {
@@ -679,15 +748,9 @@
 
           const baseFeeGwei = Number(data?.gas?.baseFee);
           const gasStatus = metricStatus("gas.baseFee");
-          if (gasStatus !== "unavailable" && Number.isFinite(baseFeeGwei) && baseFeeGwei >= 0) {
-            $("gasPrice").textContent = `${fmtNum(baseFeeGwei, 3)} gwei`;
-            const price = state.stats ? Number(state.stats.last) : NaN;
-            const baseFeeOnly = Number.isFinite(price) ? money(21000 * baseFeeGwei * 1e-9 * price, 3) : "—";
-            $("gasNote").textContent = `ETHWatch ${gasStatus} · 21k gas floor ${baseFeeOnly} (tip excluded)`;
-          } else {
-            $("gasPrice").textContent = "—";
-            $("gasNote").textContent = `ETHWatch ${gasStatus} · current base fee`;
-          }
+          state.baseFeeGwei = gasStatus !== "unavailable" && Number.isFinite(baseFeeGwei) && baseFeeGwei >= 0 ? baseFeeGwei : null;
+          state.baseFeeStatus = gasStatus;
+          renderGasNote();
 
           const snapshotAt = Date.parse(data?.generatedAt);
           const ageMinutes = Number.isFinite(snapshotAt) ? Math.max(0, Math.floor((Date.now() - snapshotAt) / 60000)) : NaN;
@@ -696,8 +759,11 @@
         } catch (error) {
           console.warn("ETHWatch feed unavailable", error);
           state.supply = null;
+          state.baseFeeGwei = null;
+          state.baseFeeStatus = "unavailable";
           for (const id of ["marketCap", "ethSupply", "netIssuance", "stakedEth", "gasPrice"]) $(id).textContent = "—";
           $("ethWatchUpdated").textContent = "ETHWatch feed unavailable · refresh to retry";
+          renderGasNote();
           for (const id of ["ethSupplyNote", "marketCapNote", "netIssuanceNote", "stakedEthNote", "gasNote"]) {
             if (id === "gasNote") $(id).textContent = "ETHWatch unavailable · current base fee";
             else $(id).textContent = "ETHWatch unavailable";
@@ -971,8 +1037,42 @@
         $("rangeChange").style.color = change >= 0 ? "#b6f36b" : "#ff777b";
       }
       function updateHoldingCurrencyUi() {
-        $("holdingCurrency").value = state.holdingCurrency;
         $("holdingCostSuffix").textContent = state.holdingCurrency + " / ETH";
+      }
+      function changeHoldingCurrency(nextCurrency) {
+        const previousCurrency = state.holdingCurrency;
+        if (nextCurrency === previousCurrency) return true;
+        const costField = $("holdingCost");
+        if (costField.value !== "" && Number.isFinite(Number(costField.value))) {
+          if (!Number.isFinite(state.usdToPhp) || state.usdToPhp <= 0) {
+            $("fxRateText").textContent = "Wait for the USD/PHP reference rate before changing the saved price currency.";
+            return false;
+          }
+          const oldCost = Number(costField.value);
+          costField.value = String(previousCurrency === "USD" ? oldCost * state.usdToPhp : oldCost / state.usdToPhp);
+        }
+        state.holdingCurrency = nextCurrency;
+        updateHoldingCurrencyUi();
+        saveHolding();
+        recalcHolding();
+        return true;
+      }
+      function setDisplayCurrency(nextCurrency) {
+        if (nextCurrency !== "USD" && nextCurrency !== "PHP") return;
+        if (nextCurrency === "PHP" && (!Number.isFinite(state.usdToPhp) || state.usdToPhp <= 0)) {
+          $("fxRateText").textContent = "Wait for the USD/PHP reference rate before switching display currency.";
+          updateCurrencyControls();
+          return;
+        }
+        if (!changeHoldingCurrency(nextCurrency)) {
+          updateCurrencyControls();
+          return;
+        }
+        state.displayCurrency = nextCurrency;
+        state.displayCurrencySaved = true;
+        try { localStorage.setItem(CURRENCY_PREFS_KEY, nextCurrency); }
+        catch (error) { console.warn("Could not save display currency", error); }
+        renderCurrencyValues();
       }
       function updateFxRateNote() {
         if (Number.isFinite(state.usdToPhp) && state.usdToPhp > 0) {
@@ -991,8 +1091,18 @@
         } catch (error) {
           console.warn("USD/PHP reference rate unavailable", error);
         }
+        if (state.holdingCurrency !== state.displayCurrency) changeHoldingCurrency(state.displayCurrency);
         updateFxRateNote();
-        recalcHolding();
+        renderCurrencyValues();
+      }
+      function loadDisplayCurrencyPreference() {
+        try {
+          const saved = localStorage.getItem(CURRENCY_PREFS_KEY);
+          if (saved === "USD" || saved === "PHP") {
+            state.displayCurrency = saved;
+            state.displayCurrencySaved = true;
+          }
+        } catch (error) { console.warn("Could not read display currency", error); }
       }
       function loadHolding() {
         try {
@@ -1001,9 +1111,11 @@
             $("holdingAmount").value = saved.amount ?? "";
             $("holdingCost").value = saved.cost ?? "";
             state.holdingCurrency = saved.currency === "PHP" ? "PHP" : "USD";
+            if (!state.displayCurrencySaved) state.displayCurrency = state.holdingCurrency;
           }
         } catch (error) { console.warn("Could not read saved reference holding", error); }
         updateHoldingCurrencyUi();
+        updateCurrencyControls();
       }
       function saveHolding() {
         try {
@@ -1015,15 +1127,15 @@
         const price = state.stats ? Number(state.stats.last) : NaN;
         const validAmount = $("holdingAmount").value !== "" && Number.isFinite(amount) && amount >= 0;
         const marketValueUsd = validAmount && Number.isFinite(price) ? amount * price : NaN;
-        const value = state.holdingCurrency === "PHP"
-          ? (Number.isFinite(marketValueUsd) && Number.isFinite(state.usdToPhp) ? marketValueUsd * state.usdToPhp : NaN)
-          : marketValueUsd;
-        const basis = validAmount && $("holdingCost").value !== "" && Number.isFinite(cost) && cost >= 0 ? amount * cost : NaN;
-        $("holdingValue").textContent = currencyMoney(value, state.holdingCurrency);
-        $("holdingBasis").textContent = currencyMoney(basis, state.holdingCurrency);
+        const value = convertCurrencyAmount(marketValueUsd, "USD", state.displayCurrency);
+        const validCost = validAmount && $("holdingCost").value !== "" && Number.isFinite(cost) && cost >= 0;
+        const basisInput = validCost ? amount * cost : NaN;
+        const basis = convertCurrencyAmount(basisInput, state.holdingCurrency, state.displayCurrency);
+        $("holdingValue").textContent = currencyMoney(value, state.displayCurrency);
+        $("holdingBasis").textContent = currencyMoney(basis, state.displayCurrency);
         const pnl = value - basis;
         const pnlEl = $("holdingPnl");
-        pnlEl.textContent = Number.isFinite(pnl) ? (pnl >= 0 ? "+" : "−") + currencyMoney(Math.abs(pnl), state.holdingCurrency) : "—";
+        pnlEl.textContent = Number.isFinite(pnl) ? (pnl >= 0 ? "+" : "−") + currencyMoney(Math.abs(pnl), state.displayCurrency) : "—";
         pnlEl.classList.toggle("pnl-positive", Number.isFinite(pnl) && pnl >= 0);
         pnlEl.classList.toggle("pnl-negative", Number.isFinite(pnl) && pnl < 0);
       }
@@ -1093,25 +1205,8 @@
       $("zoomIn").addEventListener("click", () => { zoomTo(state.zoomLevel * 1.5); });
       $("zoomOut").addEventListener("click", () => { zoomTo(state.zoomLevel / 1.5); });
       $("zoomReset").addEventListener("click", resetChartZoom);
+      document.querySelectorAll("[data-display-currency]").forEach((button) => button.addEventListener("click", () => setDisplayCurrency(button.dataset.displayCurrency)));
       [$("holdingAmount"), $("holdingCost")].forEach((input) => input.addEventListener("input", () => { saveHolding(); recalcHolding(); }));
-      $("holdingCurrency").addEventListener("change", () => {
-        const nextCurrency = $("holdingCurrency").value, previousCurrency = state.holdingCurrency;
-        if (nextCurrency === previousCurrency) return;
-        const costField = $("holdingCost");
-        if (costField.value !== "" && Number.isFinite(Number(costField.value))) {
-          if (!Number.isFinite(state.usdToPhp) || state.usdToPhp <= 0) {
-            $("holdingCurrency").value = previousCurrency;
-            $("fxRateText").textContent = "Wait for the USD/PHP reference rate before changing the saved price currency.";
-            return;
-          }
-          const oldCost = Number(costField.value);
-          costField.value = String(previousCurrency === "USD" ? oldCost * state.usdToPhp : oldCost / state.usdToPhp);
-        }
-        state.holdingCurrency = nextCurrency;
-        updateHoldingCurrencyUi();
-        saveHolding();
-        recalcHolding();
-      });
       document.querySelectorAll(".chart-mode").forEach((button) => button.addEventListener("click", () => {
         state.chartMode = button.dataset.chartMode;
         updateChartControls();
@@ -1143,6 +1238,7 @@
       let resizeTimer;
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawChart, 100); });
       async function start() {
+        loadDisplayCurrencyPreference();
         loadHolding();
         loadChartPreferences();
         connectPriceSocket();
