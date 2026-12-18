@@ -15,10 +15,12 @@ The repository and Pages site are public, so anyone with the URL can view them. 
 - Estimated ETH market cap, total supply, net daily issuance rate, and validator stake
 - Ethereum DeFi TVL, network fees, DEX volume, and base fee
 - Reference holding calculator using the ETH amount and average buy price entered by you, with USD or PHP display
+- Coinbase WebSocket ETH-USD trade updates as trades occur, with a REST fallback if the stream disconnects
+- An experimental, low-confidence trend extrapolation under the chart. It projects recent price history over the selected range's next short horizon; it does not use news sentiment and is not a reliable price prediction.
 
 ## Data sources and refresh cadence
 
-- Coinbase Exchange public API: ETH/USD, ETH/BTC, BTC/USD, market stats, and candles. Quotes refresh every minute; the selected chart refreshes every five minutes.
+- Coinbase Exchange public API: ETH/USD, ETH/BTC, BTC/USD, market stats, candles, and the public ETH-USD WebSocket ticker. The headline ETH price updates as Coinbase trade messages arrive. REST stats refresh every minute; the selected chart history refreshes every five minutes. The ticker is trade-triggered, not a guaranteed fixed one-second quote.
 - DeFiLlama public API: Ethereum DeFi TVL, fees, and DEX volume. These metrics refresh every five minutes.
 - [ETHWatch snapshot](https://data.ethwatch.org/snapshot.json): total supply, net daily issuance rate, staked ETH, and base fee. It refreshes every 15 minutes. The dashboard shows a metric only when ETHWatch marks its source live or fallback and its timestamp is under one hour old.
 - [Frankfurter](https://frankfurter.dev/): USD/PHP reference exchange rate for the holding calculator. It refreshes hourly; rates are reference rates and may be delayed, rather than a live trading quote.
@@ -26,6 +28,8 @@ The repository and Pages site are public, so anyone with the URL can view them. 
 ETHWatch data is attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The market-cap estimate is calculated here by multiplying Coinbase's spot price by ETHWatch's total supply.
 
 The 1y and 2y charts use daily candles. Longer ranges are loaded in chunks because the exchange candle API limits the number of candles per request. The transfer gas-cost figure is a base-fee-only estimate for a 21,000-gas transfer; it excludes the priority tip.
+
+The chart overlay uses a damped linear trend fit to recent log prices, with a per-range cap. It is a simple display experiment, not machine learning, does not incorporate news, and should not be used to make financial decisions. Real market moves can differ sharply or reverse direction.
 
 Switching the holding currency converts the entered average buy price using the displayed USD/PHP reference rate. The ETH spot chart and headline market data remain in USD.
 

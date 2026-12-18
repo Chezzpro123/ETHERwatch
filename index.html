@@ -68,6 +68,8 @@
     .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 210px; }
     .market-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; color: #b3bdc5; background: #10151b; font-size: 11px; }
     .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(182, 243, 107, .1); }
+    .market-status[data-feed="rest"] .live-dot { background: #f2bf62; box-shadow: 0 0 0 3px rgba(242, 191, 98, .12); }
+    .market-status[data-feed="offline"] .live-dot { background: #ff777b; box-shadow: 0 0 0 3px rgba(255, 119, 123, .12); }
     .icon-button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 11px; background: #10151b; color: #a9b2bc; cursor: pointer; transition: .18s ease; }
     .icon-button:hover { color: var(--text); border-color: #46505c; transform: translateY(-1px); }
     .icon-button svg { width: 16px; height: 16px; }
@@ -154,6 +156,14 @@
     .legend-line { width: 13px; height: 2px; background: var(--green); border-radius: 2px; }
     .legend-bar { width: 8px; height: 8px; border-radius: 2px; background: #526d56; }
     .legend-candle { width: 10px; height: 10px; border-left: 2px solid #b6f36b; border-right: 2px solid #ff777b; background: linear-gradient(90deg, transparent 42%, #b6f36b 42%, #b6f36b 58%, transparent 58%); }
+    .legend-forecast { width: 14px; height: 0; border-top: 2px dashed #a88aff; }
+    .prediction-panel { margin: 0 25px 18px; padding: 14px 0 0; border-top: 1px solid var(--line-soft); }
+    .prediction-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .prediction-title { color: #dce2e7; font-size: 11px; font-weight: 620; }
+    .prediction-horizon { margin-left: 7px; color: #85919c; font-size: 9px; }
+    .prediction-value { color: #c2aaff; font: 600 15px var(--mono); font-variant-numeric: tabular-nums; }
+    .prediction-summary { margin: 7px 0 0; max-width: 700px; color: #b1bbc4; font-size: 10px; line-height: 1.5; }
+    .prediction-method { margin-top: 5px; color: #75818c; font-size: 9px; line-height: 1.45; }
     .chart-error { display: none; position: absolute; inset: 45px 20px 20px; z-index: 3; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 24px; border-radius: 12px; background: rgba(17, 22, 29, .92); }
     .chart-error.visible { display: flex; }
     .chart-error strong { font-size: 13px; font-weight: 600; }
@@ -277,7 +287,7 @@
       </div>
       <nav class="nav" aria-label="Main navigation"><a class="nav-item active" href="#overview">Overview</a><a class="nav-item" href="#chart">Market data</a></nav>
       <div class="top-right">
-        <div class="market-status" title="Coinbase ETH-USD public market data"><span class="live-dot"></span><span>Trading 24/7</span></div>
+        <div class="market-status" id="marketStatus" data-feed="connecting" title="Coinbase ETH-USD public market data"><span class="live-dot"></span><span id="marketStatusText">Connecting</span></div>
         <button class="icon-button" id="refreshButton" aria-label="Refresh market data" title="Refresh market data">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5"/><path d="M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg>
         </button>
@@ -336,7 +346,12 @@
             <div class="chart-tooltip" id="chartTooltip"><div class="tooltip-date" id="tooltipDate"></div><div class="tooltip-price" id="tooltipPrice"></div><div class="tooltip-ohlc" id="tooltipOhlc" hidden></div><div class="tooltip-volume" id="tooltipVolume"></div></div>
             <div class="chart-error" id="chartError"><strong id="errorTitle">Market data unavailable</strong><p id="errorMessage">The live feed could not be reached. Check your connection and try again.</p><button class="retry-button" id="retryButton">Try again</button></div>
           </div>
-          <div class="chart-legend"><span class="legend-key"><i class="legend-line" id="priceLegendMark"></i><span id="priceLegendLabel">ETH price</span></span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span id="pointCount"></span></div>
+          <div class="chart-legend"><span class="legend-key"><i class="legend-line" id="priceLegendMark"></i><span id="priceLegendLabel">ETH price</span></span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span class="legend-key" id="forecastLegend" hidden><i class="legend-forecast"></i> Trend estimate</span><span id="pointCount"></span></div>
+          <section class="prediction-panel" id="predictionPanel" aria-label="ETH trend estimate">
+            <div class="prediction-head"><div><span class="prediction-title">Experimental trend estimate</span><span class="prediction-horizon" id="predictionHorizon">Waiting for market data</span></div><strong class="prediction-value" id="predictionValue">—</strong></div>
+            <p class="prediction-summary" id="predictionSummary">The estimate will appear when price history loads.</p>
+            <div class="prediction-method" id="predictionMethod">Low-confidence trend extrapolation · no news sentiment · not a price target.</div>
+          </section>
         </article>
         <div class="side-stack">
           <article class="card stats-card">
@@ -384,7 +399,7 @@
         </article>
         <article class="card feed-card">
           <div class="feed-heading"><h2>Market data feed</h2><span class="feed-source">PUBLIC APIS</span></div>
-          <div class="feed-line"><div class="feed-meta">Price and candles<strong>Coinbase Exchange</strong></div><div class="feed-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg><span>Quotes 1m · charts 5m</span></div></div>
+          <div class="feed-line"><div class="feed-meta">Price and candles<strong>Coinbase Exchange</strong></div><div class="feed-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg><span id="quoteRefreshLabel">Price stream · chart history 5m</span></div></div>
           <div class="feed-line"><div class="feed-meta">Supply, issuance, staking, gas<strong>ETHWatch snapshot</strong></div><div class="feed-refresh"><span>Refreshes every 15m</span></div></div>
           <div class="network-note" id="ethWatchUpdated">ETHWatch snapshot loading…</div>
         </article>
@@ -404,15 +419,15 @@
       const $ = (id) => document.getElementById(id);
       const HOLDING_KEY = "etherwatch-reference-holding-v1";
       const CHART_PREFS_KEY = "etherwatch-chart-preferences-v1";
-      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", livePrice: null, lastTradeId: null, ws: null, wsConnected: false, wsRetryDelay: 1000, wsRetryTimer: null, wsLastMessageAt: 0, wsWatchdog: null, chartFramePending: false, lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
-        "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes" },
-        "1D": { seconds: 86400, granularity: 300, label: "Last day" },
-        "1W": { seconds: 604800, granularity: 3600, label: "Last week" },
-        "1M": { seconds: 2592000, granularity: 21600, label: "Last month" },
-        "3M": { seconds: 7776000, granularity: 86400, label: "Last 3 months" },
-        "1Y": { seconds: 31536000, granularity: 86400, label: "Last year" },
-        "2Y": { seconds: 63072000, granularity: 86400, label: "Last 2 years" }
+        "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes", forecastSteps: 15, forecastLabel: "Next 15 min", capPct: 1.5 },
+        "1D": { seconds: 86400, granularity: 300, label: "Last day", forecastSteps: 12, forecastLabel: "Next hour", capPct: 2.5 },
+        "1W": { seconds: 604800, granularity: 3600, label: "Last week", forecastSteps: 6, forecastLabel: "Next 6 hours", capPct: 4 },
+        "1M": { seconds: 2592000, granularity: 21600, label: "Last month", forecastSteps: 4, forecastLabel: "Next day", capPct: 5 },
+        "3M": { seconds: 7776000, granularity: 86400, label: "Last 3 months", forecastSteps: 3, forecastLabel: "Next 3 days", capPct: 8 },
+        "1Y": { seconds: 31536000, granularity: 86400, label: "Last year", forecastSteps: 7, forecastLabel: "Next 7 days", capPct: 12 },
+        "2Y": { seconds: 63072000, granularity: 86400, label: "Last 2 years", forecastSteps: 14, forecastLabel: "Next 14 days", capPct: 15 }
       };
       const money = (n, digits) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits ?? 2, maximumFractionDigits: digits ?? 2 }).format(n) : "—";
       const currencyMoney = (n, currency, digits = 2) => Number.isFinite(n) ? new Intl.NumberFormat(currency === "PHP" ? "en-PH" : "en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n) : "—";
@@ -476,6 +491,113 @@
         $("statVolume30").textContent = `${compact(volume30)} ETH`;
         $("statOpen").textContent = money(open, 2);
         recalcHolding();
+      }
+      function setMarketStatus(mode, label, detail) {
+        const badge = $("marketStatus");
+        badge.dataset.feed = mode;
+        $("marketStatusText").textContent = label;
+        badge.title = detail;
+      }
+      function updateLiveCandle(price, size, time) {
+        if (!state.candles.length) return;
+        const granularity = RANGE[state.range].granularity;
+        const bucket = Math.floor(time / granularity) * granularity;
+        const last = state.candles[state.candles.length - 1];
+        if (bucket < last.time) return;
+        if (bucket > last.time) {
+          const visible = getVisibleWindow();
+          const followLive = visible.start + visible.count >= state.candles.length;
+          state.candles.push({ time: bucket, open: price, high: price, low: price, close: price, volume: size });
+          if (followLive && state.zoomLevel > 1) state.zoomStart = Math.max(0, state.candles.length - Math.max(5, Math.ceil(state.candles.length / state.zoomLevel)));
+        } else {
+          last.high = Math.max(last.high, price);
+          last.low = Math.min(last.low, price);
+          last.close = price;
+          last.volume = (Number(last.volume) || 0) + size;
+        }
+        const cutoff = Math.floor((Date.now() / 1000 - RANGE[state.range].seconds) / granularity) * granularity;
+        while (state.candles.length > 2 && state.candles[0].time < cutoff) state.candles.shift();
+      }
+      function scheduleChartRedraw() {
+        if (state.chartFramePending) return;
+        state.chartFramePending = true;
+        requestAnimationFrame(() => {
+          state.chartFramePending = false;
+          updateZoomControls();
+          drawChart();
+        });
+      }
+      function scheduleSocketReconnect() {
+        if (state.wsRetryTimer) return;
+        const delay = state.wsRetryDelay;
+        state.wsRetryDelay = Math.min(30000, state.wsRetryDelay * 2);
+        state.wsRetryTimer = setTimeout(() => {
+          state.wsRetryTimer = null;
+          connectPriceSocket();
+        }, delay);
+      }
+      function connectPriceSocket() {
+        if (state.wsRetryTimer) { clearTimeout(state.wsRetryTimer); state.wsRetryTimer = null; }
+        if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
+        setMarketStatus("connecting", "Connecting", "Connecting to Coinbase's public ETH-USD trade stream.");
+        try {
+          const socket = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+          state.ws = socket;
+          socket.addEventListener("open", () => {
+            if (state.ws !== socket) return;
+            socket.send(JSON.stringify({ type: "subscribe", product_ids: ["ETH-USD"], channels: ["ticker", "heartbeat"] }));
+            setMarketStatus("connecting", "Connected", "Coinbase WebSocket connected; waiting for its first ETH trade.");
+          });
+          socket.addEventListener("message", (event) => {
+            if (state.ws !== socket) return;
+            state.wsLastMessageAt = Date.now();
+            const message = JSON.parse(event.data);
+            if (message.type !== "ticker" || message.product_id !== "ETH-USD") return;
+            const price = Number(message.price), tradeId = Number(message.trade_id);
+            if (!Number.isFinite(price) || price <= 0 || (Number.isFinite(tradeId) && tradeId === state.lastTradeId)) return;
+            if (Number.isFinite(tradeId)) state.lastTradeId = tradeId;
+            const time = Date.parse(message.time) / 1000;
+            const size = Math.max(0, Number(message.last_size) || 0);
+            state.livePrice = price;
+            state.wsConnected = true;
+            state.wsRetryDelay = 1000;
+            if (state.stats) {
+              updateStats({
+                ...state.stats,
+                last: String(price),
+                high: String(Math.max(Number(state.stats.high) || price, price)),
+                low: String(Math.min(Number(state.stats.low) || price, price))
+              });
+            }
+            if (Number.isFinite(time)) updateLiveCandle(price, size, time);
+            setMarketStatus("live", "Live ticker", "Price updates arrive when Coinbase reports an ETH-USD trade. 24-hour stats and chart history also use the Coinbase REST API.");
+            scheduleChartRedraw();
+          });
+          socket.addEventListener("error", () => socket.close());
+          socket.addEventListener("close", () => {
+            if (state.ws !== socket) return;
+            state.ws = null;
+            state.wsConnected = false;
+            if (state.stats) setMarketStatus("rest", "REST fallback", "The live trade stream is disconnected. Coinbase REST prices continue to refresh once a minute.");
+            else setMarketStatus("offline", "Offline", "No Coinbase market connection is available.");
+            scheduleSocketReconnect();
+          });
+        } catch (error) {
+          console.warn("Coinbase WebSocket unavailable", error);
+          if (state.stats) setMarketStatus("rest", "REST fallback", "The live trade stream is unavailable. Coinbase REST prices continue to refresh once a minute.");
+          else setMarketStatus("offline", "Offline", "No Coinbase market connection is available.");
+          scheduleSocketReconnect();
+        }
+      }
+      function startSocketWatchdog() {
+        if (state.wsWatchdog) clearInterval(state.wsWatchdog);
+        state.wsWatchdog = setInterval(() => {
+          if (document.hidden || !state.ws || state.ws.readyState !== WebSocket.OPEN || !state.wsLastMessageAt) return;
+          if (Date.now() - state.wsLastMessageAt > 20000) {
+            state.wsLastMessageAt = 0;
+            state.ws.close();
+          }
+        }, 5000);
       }
       function updateCrossRate(ethBtc, btcUsd) {
         const ratio = Number(ethBtc.price), btc = Number(btcUsd.last);
@@ -589,13 +711,21 @@
         if (!quiet) setBusy(true);
         try {
           const stats = await getJson(`${API}/stats`);
-          updateStats(stats);
+          const last = Number.isFinite(state.livePrice) ? state.livePrice : Number(stats.last);
+          updateStats({
+            ...stats,
+            last: String(last),
+            high: String(Math.max(Number(stats.high) || last, last)),
+            low: String(Math.min(Number(stats.low) || last, last))
+          });
           state.lastUpdated = new Date();
           updateClock();
+          if (!state.wsConnected) setMarketStatus("rest", "REST fallback", "Coinbase REST quote loaded. The live trade stream is not connected.");
           clearError();
         } catch (error) {
           console.error(error);
           if (!state.stats) markError("Unable to connect to Coinbase market data. Check your internet connection or open this page in a browser that allows network access.");
+          if (!state.wsConnected) setMarketStatus(state.stats ? "rest" : "offline", state.stats ? "REST fallback" : "Offline", state.stats ? "Showing the last successful Coinbase REST quote; retrying." : "No Coinbase market connection is available.");
           $("updatedText").textContent = "Feed unavailable";
         } finally { if (!quiet) setBusy(false); }
       }
@@ -609,8 +739,9 @@
         try {
           const candles = await fetchCandles(rangeKey);
           state.candles = candles;
-          if (rangeChanged) { state.zoomLevel = 1; state.zoomStart = 0; }
           state.range = rangeKey;
+          if (Number.isFinite(state.livePrice)) updateLiveCandle(state.livePrice, 0, Date.now() / 1000);
+          if (rangeChanged) { state.zoomLevel = 1; state.zoomStart = 0; }
           updateZoomControls();
           $("pointCount").textContent = `${candles.length} data points`;
           drawChart();
@@ -693,6 +824,49 @@
         try { localStorage.setItem(CHART_PREFS_KEY, JSON.stringify({ mode: state.chartMode, height: state.chartHeight })); }
         catch (error) { console.warn("Could not save chart preferences", error); }
       }
+      function buildTrendEstimate(candles) {
+        const config = RANGE[state.range];
+        const sample = candles.slice(-24).filter((c) => Number.isFinite(c.close) && c.close > 0);
+        if (sample.length < 5) return null;
+        const logs = sample.map((c) => Math.log(c.close));
+        const meanX = (logs.length - 1) / 2;
+        const meanY = logs.reduce((sum, value) => sum + value, 0) / logs.length;
+        let covariance = 0, varianceX = 0;
+        logs.forEach((value, i) => { covariance += (i - meanX) * (value - meanY); varianceX += (i - meanX) ** 2; });
+        const slope = varianceX ? covariance / varianceX : 0;
+        const intercept = meanY - slope * meanX;
+        const totalVariance = logs.reduce((sum, value) => sum + (value - meanY) ** 2, 0);
+        const residual = logs.reduce((sum, value, i) => sum + (value - (intercept + slope * i)) ** 2, 0);
+        const fit = totalVariance ? Math.max(0, Math.min(1, 1 - residual / totalVariance)) : 0;
+        const returns = logs.slice(1).map((value, i) => value - logs[i]);
+        const meanReturn = returns.reduce((sum, value) => sum + value, 0) / Math.max(1, returns.length);
+        const volatility = Math.sqrt(returns.reduce((sum, value) => sum + (value - meanReturn) ** 2, 0) / Math.max(1, returns.length)) * 100;
+        const rawPercent = (Math.exp(slope * config.forecastSteps * .4) - 1) * 100;
+        const percent = Math.max(-config.capPct, Math.min(config.capPct, rawPercent * (.25 + .75 * fit)));
+        const last = sample[sample.length - 1].close;
+        return { percent, price: last * (1 + percent / 100), volatility, fit, sampleCount: sample.length, config };
+      }
+      function updatePredictionPanel(estimate, atLatest) {
+        const legend = $("forecastLegend");
+        legend.hidden = !estimate || !atLatest;
+        if (!estimate) {
+          $("predictionHorizon").textContent = "Waiting for enough price history";
+          $("predictionValue").textContent = "—";
+          $("predictionSummary").textContent = "At least five valid candles are needed to calculate a trend estimate.";
+          $("predictionMethod").textContent = "Low-confidence trend extrapolation · no news sentiment included · not a price target.";
+          return;
+        }
+        const sign = estimate.percent >= 0 ? "+" : "−";
+        const magnitude = Math.abs(estimate.percent).toFixed(2);
+        $("predictionHorizon").textContent = estimate.config.forecastLabel;
+        $("predictionValue").textContent = `${sign}${magnitude}%`;
+        const direction = estimate.percent >= 0 ? "up" : "down";
+        const signal = estimate.fit < .12
+          ? `Recent closes are noisy (trend fit ${(estimate.fit * 100).toFixed(0)}%). A heavily damped trend points ${direction} ${magnitude}% to about ${money(estimate.price, 2)}.`
+          : `A damped trend across the last ${estimate.sampleCount} candles points ${direction} ${magnitude}% to about ${money(estimate.price, 2)}.`;
+        $("predictionSummary").textContent = `${signal} Recent candle-to-candle variation was about ${estimate.volatility.toFixed(2)}%, which can easily outweigh the estimate.`;
+        $("predictionMethod").textContent = `${atLatest ? "Low-confidence linear trend extrapolation" : "Pan to the latest candles to see the overlay"} · based on price history only; no news sentiment · not a price target.`;
+      }
       function drawChart() {
         const canvas = $("priceChart"), ctx = canvas.getContext("2d");
         const rect = canvas.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
@@ -701,17 +875,24 @@
         canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
-        const points = getVisibleWindow().points;
+        const visible = getVisibleWindow(), points = visible.points;
         updateZoomControls();
         if (!points.length) return;
         const left = 63, right = width - 13, top = 17, plotBottom = height - 87, volTop = height - 61, volBottom = height - 30;
+        const atLatest = visible.start + visible.count >= state.candles.length;
+        const estimate = buildTrendEstimate(state.candles);
+        updatePredictionPanel(estimate, atLatest);
+        const showForecast = Boolean(estimate && atLatest);
+        const forecastWidth = showForecast ? Math.max(40, Math.min(92, (right - left) * .16)) : 0;
+        const actualRight = right - forecastWidth;
         const values = state.chartMode === "bars"
           ? points.flatMap((p) => [p.low, p.high, p.open, p.close].filter(Number.isFinite))
           : points.map((p) => p.close);
+        if (showForecast) values.push(estimate.price);
         const minRaw = Math.min(...values), maxRaw = Math.max(...values);
         const spread = maxRaw - minRaw || maxRaw * .005 || 1;
         const min = minRaw - spread * .12, max = maxRaw + spread * .12;
-        const xAt = (i) => left + (points.length === 1 ? 0 : (i / (points.length - 1)) * (right - left));
+        const xAt = (i) => left + (points.length === 1 ? 0 : (i / (points.length - 1)) * (actualRight - left));
         const yAt = (v) => top + ((max - v) / (max - min)) * (plotBottom - top);
         ctx.font = '10px "SFMono-Regular", Consolas, monospace';
         ctx.textBaseline = "middle";
@@ -721,7 +902,7 @@
           ctx.textAlign = "left"; ctx.fillStyle = "#83909c"; ctx.fillText(money(value, value < 100 ? 2 : 0), 5, y);
         }
         const maxVol = Math.max(...points.map((p) => p.volume || 0), 1);
-        const volumeWidth = Math.max(1, Math.min(7, (right - left) / points.length * .62));
+        const volumeWidth = Math.max(1, Math.min(7, (actualRight - left) / points.length * .62));
         points.forEach((p, i) => {
           const x = xAt(i), h = Math.max(1, ((p.volume || 0) / maxVol) * (volBottom - volTop));
           ctx.fillStyle = p.close >= p.open ? "rgba(126, 178, 103, .52)" : "rgba(188, 101, 104, .44)";
@@ -744,7 +925,7 @@
           ctx.beginPath(); ctx.arc(latestX, latestY, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
           ctx.beginPath(); ctx.arc(latestX, latestY, 7, 0, Math.PI * 2); ctx.strokeStyle = rising ? "rgba(182,243,107,.23)" : "rgba(255,119,123,.24)"; ctx.lineWidth = 1; ctx.stroke();
         } else {
-          const slotWidth = (right - left) / Math.max(1, points.length - 1);
+          const slotWidth = (actualRight - left) / Math.max(1, points.length - 1);
           const tickWidth = Math.max(1, Math.min(7, slotWidth * .58));
           points.forEach((p, i) => {
             const x = xAt(i), open = Number.isFinite(p.open) ? p.open : p.close;
@@ -755,6 +936,20 @@
             ctx.beginPath(); ctx.moveTo(x + .5, yAt(high)); ctx.lineTo(x + .5, yAt(low)); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(x - tickWidth, yAt(open) + .5); ctx.lineTo(x + .5, yAt(open) + .5); ctx.moveTo(x + .5, yAt(p.close) + .5); ctx.lineTo(x + tickWidth, yAt(p.close) + .5); ctx.stroke();
           });
+        }
+        if (showForecast) {
+          ctx.save();
+          ctx.globalAlpha = .7;
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#b89cff";
+          ctx.lineWidth = 2;
+          ctx.moveTo(xAt(points.length - 1), yAt(points[points.length - 1].close));
+          ctx.lineTo(right, yAt(estimate.price));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(right, yAt(estimate.price), 3, 0, Math.PI * 2); ctx.fillStyle = "#c2aaff"; ctx.fill();
+          ctx.restore();
         }
         const ticks = [0, Math.floor((points.length - 1) / 3), Math.floor(2 * (points.length - 1) / 3), points.length - 1];
         const used = new Set(); ctx.fillStyle = "#7d8995"; ctx.textBaseline = "middle";
@@ -827,9 +1022,12 @@
         pnlEl.classList.toggle("pnl-negative", Number.isFinite(pnl) && pnl < 0);
       }
       function tooltipAt(event) {
-        const points = getVisibleWindow().points; if (!points.length) return;
+        const visible = getVisibleWindow(), points = visible.points; if (!points.length) return;
         const canvas = $("priceChart"), rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left, left = 63, right = rect.width - 13;
+        const x = event.clientX - rect.left, left = 63;
+        const atLatest = visible.start + visible.count >= state.candles.length;
+        const forecastWidth = atLatest && buildTrendEstimate(state.candles) ? Math.max(40, Math.min(92, (rect.width - 76) * .16)) : 0;
+        const right = rect.width - 13 - forecastWidth;
         const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / Math.max(1, right - left)) * (points.length - 1))));
         const p = points[index], tooltip = $("chartTooltip"), stageRect = $("chartStage").getBoundingClientRect();
         const date = new Date(p.time * 1000);
@@ -941,6 +1139,8 @@
       async function start() {
         loadHolding();
         loadChartPreferences();
+        connectPriceSocket();
+        startSocketWatchdog();
         await Promise.all([loadStats(), loadChart(state.range), loadFxRate()]);
         loadCrossRate();
         loadNetworkData();
