@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0e12" />
+  <meta name="description" content="A focused Ethereum market dashboard with live ETH-USD pricing, price history, volume, and a simple converter." />
+  <title>Etherwatch — Ethereum market dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e12;
+      --panel: #11161d;
+      --panel-raised: #151b23;
+      --panel-soft: #0f141a;
+      --line: #252c35;
+      --line-soft: #1d242c;
+      --text: #f2f5f7;
+      --muted: #89939e;
+      --faint: #5d6874;
+      --green: #b6f36b;
+      --green-soft: #87c94d;
+      --red: #ff777b;
+      --purple: #a88aff;
+      --radius: 16px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 81% -10%, rgba(98, 73, 158, .11), transparent 32rem),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      letter-spacing: -.01em;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .shell { min-height: 100vh; }
+    .topbar {
+      position: sticky; top: 0; z-index: 5;
+      height: 70px; padding: 0 36px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(37, 44, 53, .78);
+      background: rgba(11, 14, 18, .86); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 210px; }
+    .brand-mark {
+      width: 31px; height: 35px; display: grid; place-items: center;
+      border-radius: 10px; background: linear-gradient(145deg, #c5a8ff, #8260db);
+      box-shadow: 0 5px 18px rgba(168, 138, 255, .2);
+    }
+    .brand-mark svg { width: 17px; height: 25px; }
+    .brand-name { font-size: 15px; font-weight: 690; letter-spacing: -.045em; }
+    .brand-name span { color: var(--muted); font-weight: 500; }
+    .nav { display: flex; align-items: center; gap: 28px; height: 100%; }
+    .nav-item {
+      height: 100%; display: flex; align-items: center; position: relative;
+      color: #a4adb7; text-decoration: none; font-size: 13px; font-weight: 550;
+    }
+    .nav-item.active { color: var(--text); }
+    .nav-item.active::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--green); border-radius: 2px; }
+    .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 210px; }
+    .market-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; color: #b3bdc5; background: #10151b; font-size: 11px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(182, 243, 107, .1); }
+    .icon-button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 11px; background: #10151b; color: #a9b2bc; cursor: pointer; transition: .18s ease; }
+    .icon-button:hover { color: var(--text); border-color: #46505c; transform: translateY(-1px); }
+    .icon-button svg { width: 16px; height: 16px; }
+    main { width: min(1280px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0 52px; }
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+    h1 { margin: 8px 0 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.055em; line-height: 1.05; font-weight: 690; }
+    .page-date { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; padding-bottom: 3px; }
+    .page-date svg { width: 14px; height: 14px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, .85fr); gap: 16px; align-items: stretch; }
+    .card { background: linear-gradient(155deg, rgba(20, 26, 34, .98), rgba(15, 20, 26, .98)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 36px rgba(0, 0, 0, .13); }
+    .price-card { position: relative; overflow: hidden; padding: 26px 27px 24px; }
+    .price-card::after { content: ""; pointer-events: none; position: absolute; width: 260px; height: 220px; right: -95px; top: -126px; border-radius: 50%; background: rgba(182, 243, 107, .05); filter: blur(3px); }
+    .asset-label { display: flex; align-items: center; gap: 10px; color: #c7cfd5; font-size: 13px; font-weight: 570; }
+    .eth-token { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; background: #22202f; border: 1px solid #38334e; }
+    .eth-token svg { height: 17px; width: 12px; }
+    .asset-label .ticker { color: #7d8792; font-size: 11px; font-weight: 650; margin-left: 1px; }
+    .price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
+    .price-number { min-height: 49px; color: var(--text); font-size: clamp(34px, 4vw, 46px); line-height: 1; font-weight: 650; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .change-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 7px; background: rgba(182, 243, 107, .09); color: var(--green); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .change-pill.down { color: var(--red); background: rgba(255, 119, 123, .09); }
+    .change-pill svg { width: 12px; height: 12px; }
+    .price-caption { display: flex; align-items: center; gap: 7px; margin-top: 9px; color: var(--muted); font-size: 12px; }
+    .price-caption .separator { width: 3px; height: 3px; border-radius: 50%; background: #56616e; }
+    .range-row { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; gap: 14px; }
+    .range-label { display: flex; gap: 6px; align-items: center; color: #9ba6b1; font-size: 11px; white-space: nowrap; }
+    .range-label strong { color: #d7dde2; font: 550 11px var(--mono); }
+    .range-track { height: 4px; flex: 1; position: relative; overflow: visible; border-radius: 10px; background: linear-gradient(90deg, #272e36, #41414b 50%, #3e5844); }
+    .range-track::after { content: ""; position: absolute; left: var(--range-position, 50%); top: 50%; width: 10px; height: 10px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #141a20; background: var(--green); box-shadow: 0 0 0 1px rgba(182, 243, 107, .4); }
+    .hero-side { padding: 24px; display: flex; flex-direction: column; justify-content: space-between; min-height: 209px; overflow: hidden; position: relative; }
+    .hero-side::after { content: ""; position: absolute; right: -36px; bottom: -75px; width: 180px; height: 180px; border: 1px solid rgba(168, 138, 255, .09); border-radius: 50%; box-shadow: 0 0 0 22px rgba(168, 138, 255, .025), 0 0 0 46px rgba(168, 138, 255, .02); }
+    .side-heading { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+    .side-heading h2 { margin: 0; color: #e5e9ed; font-size: 13px; font-weight: 590; }
+    .small-status { color: #93a0aa; font-size: 10px; }
+    .small-status::before { content: ""; display: inline-block; margin: 0 6px 1px 0; height: 5px; width: 5px; border-radius: 100%; background: var(--green); }
+    .side-big { position: relative; z-index: 1; padding-top: 26px; }
+    .side-value { color: #edf1f4; font-size: 28px; letter-spacing: -.05em; font-weight: 620; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .side-sub { color: var(--muted); margin-top: 8px; font-size: 11px; }
+    .side-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding-top: 18px; margin-top: 12px; border-top: 1px solid var(--line-soft); color: #8e98a3; font-size: 10px; }
+    .side-foot strong { color: #dbe0e4; font: 500 10px var(--mono); }
+    .network-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-top: 16px; }
+    .network-card { min-height: 111px; padding: 17px 19px; }
+    .network-label { display: flex; justify-content: space-between; align-items: center; color: #9aa5af; font-size: 10px; }
+    .network-value { margin-top: 16px; color: #eef1f3; font: 560 22px var(--mono); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .network-note { margin-top: 5px; color: #75818d; font-size: 9px; }
+    .metric-source { color: #79848f; text-decoration: none; border-bottom: 1px solid #39434d; }
+    .metric-source:hover { color: var(--green); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, .85fr); gap: 16px; margin-top: 16px; align-items: start; }
+    .chart-card { overflow: hidden; }
+    .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 23px 25px 14px; }
+    .chart-title { margin: 0; font-size: 14px; font-weight: 610; letter-spacing: -.02em; }
+    .chart-subtitle { margin-top: 6px; color: var(--muted); font-size: 11px; }
+    .chart-subtitle span { color: #cad1d7; font-family: var(--mono); }
+    .timeframes { display: flex; gap: 3px; align-items: center; background: #0d1217; padding: 3px; border: 1px solid #222a32; border-radius: 9px; }
+    .timeframe { min-width: 35px; border: 0; border-radius: 6px; padding: 6px 8px; color: #88939e; background: transparent; font-size: 10px; font-weight: 620; cursor: pointer; transition: .16s ease; }
+    .timeframe:hover { color: #d4dbe0; }
+    .timeframe.active { color: #171d17; background: var(--green); }
+    .chart-stage { position: relative; padding: 0 14px 7px 9px; min-height: 315px; }
+    #priceChart { display: block; width: 100%; height: 300px; cursor: crosshair; }
+    .chart-tooltip { position: absolute; display: none; pointer-events: none; z-index: 2; min-width: 137px; padding: 9px 10px; border: 1px solid #35404a; border-radius: 8px; background: rgba(10, 14, 18, .96); box-shadow: 0 8px 26px rgba(0, 0, 0, .35); font-size: 10px; }
+    .tooltip-date { color: #87929e; margin-bottom: 5px; }
+    .tooltip-price { color: #f2f5f7; font: 600 12px var(--mono); }
+    .tooltip-volume { color: #9da7b0; margin-top: 4px; }
+    .chart-legend { display: flex; align-items: center; gap: 15px; padding: 0 25px 18px; color: #8b96a1; font-size: 10px; }
+    .legend-key { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-line { width: 13px; height: 2px; background: var(--green); border-radius: 2px; }
+    .legend-bar { width: 8px; height: 8px; border-radius: 2px; background: #526d56; }
+    .chart-error { display: none; position: absolute; inset: 45px 20px 20px; z-index: 3; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 24px; border-radius: 12px; background: rgba(17, 22, 29, .92); }
+    .chart-error.visible { display: flex; }
+    .chart-error strong { font-size: 13px; font-weight: 600; }
+    .chart-error p { margin: 7px 0 15px; max-width: 310px; line-height: 1.5; color: var(--muted); font-size: 11px; }
+    .retry-button { padding: 8px 12px; color: #192019; background: var(--green); border: 0; border-radius: 7px; font-weight: 650; font-size: 11px; cursor: pointer; }
+    .side-stack { display: flex; flex-direction: column; gap: 16px; }
+    .stats-card { padding: 21px 22px 20px; }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; }
+    .card-title-row h2 { margin: 0; font-size: 13px; font-weight: 610; }
+    .card-title-row .caption { color: var(--muted); font-size: 10px; }
+    .stat-list { margin-top: 16px; }
+    .stat-line { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line-soft); color: #9ba6b1; font-size: 11px; }
+    .stat-line:last-child { border-bottom: 0; padding-bottom: 1px; }
+    .stat-line strong { color: #e0e5e9; font: 540 11px var(--mono); font-variant-numeric: tabular-nums; }
+    .stat-line strong.positive { color: var(--green); }
+    .calc-card { padding: 21px 22px 19px; }
+    .calc-intro { margin-top: 7px; color: var(--muted); line-height: 1.45; font-size: 10px; }
+    .input-wrap { position: relative; margin-top: 16px; }
+    .input-wrap label { display: block; color: #98a3ae; font-size: 10px; margin-bottom: 7px; }
+    .input-box { display: flex; align-items: center; border: 1px solid #2a333d; border-radius: 9px; background: #0d1217; transition: border .15s; }
+    .input-box:focus-within { border-color: #596d50; }
+    .input-box input { flex: 1; min-width: 0; padding: 11px 12px; outline: 0; border: 0; background: transparent; color: var(--text); font: 550 13px var(--mono); }
+    .input-suffix { padding-right: 12px; color: #aeb8c0; font-size: 10px; font-weight: 630; }
+    .calc-result { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid var(--line-soft); }
+    .calc-result span { color: var(--muted); font-size: 10px; }
+    .calc-result strong { color: var(--green); font: 580 17px var(--mono); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .calc-note { margin-top: 9px; color: #6d7883; font-size: 9px; line-height: 1.4; }
+    .holding-results { margin-top: 12px; }
+    .holding-results .calc-result { margin-top: 0; padding: 11px 0; }
+    .holding-results .calc-result:first-child { border-top: 1px solid var(--line-soft); }
+    .holding-results .calc-result strong { font-size: 13px; }
+    .holding-results .pnl-positive { color: var(--green); }
+    .holding-results .pnl-negative { color: var(--red); }
+    .holding-hint { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; color: #74808a; font-size: 9px; }
+    .clear-holding { border: 0; padding: 0; color: #abb4bd; background: transparent; font-size: 9px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+    .bottom-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, .85fr); gap: 16px; margin-top: 16px; }
+    .insight-card { min-height: 116px; padding: 19px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; overflow: hidden; position: relative; }
+    .insight-card::after { content: ""; position: absolute; width: 150px; height: 150px; border: 1px solid rgba(168, 138, 255, .13); border-radius: 50%; right: 76px; top: 54px; box-shadow: 0 0 0 15px rgba(168,138,255,.025), 0 0 0 32px rgba(168,138,255,.02); }
+    .insight-copy { position: relative; z-index: 1; max-width: 540px; }
+    .insight-copy .eyebrow { font-size: 9px; letter-spacing: .11em; color: #a99bce; }
+    .insight-copy p { margin: 8px 0 0; color: #c5ccd2; font-size: 11px; line-height: 1.5; }
+    .insight-copy strong { color: #f0f3f5; font-weight: 580; }
+    .insight-symbol { position: relative; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(168, 138, 255, .1); color: var(--purple); flex-shrink: 0; }
+    .insight-symbol svg { width: 21px; height: 21px; }
+    .feed-card { padding: 19px 22px; min-height: 116px; display: flex; flex-direction: column; justify-content: space-between; }
+    .feed-heading { display: flex; justify-content: space-between; align-items: center; }
+    .feed-heading h2 { margin: 0; font-size: 12px; font-weight: 600; }
+    .feed-source { color: #7f8a95; font-size: 9px; }
+    .feed-line { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin-top: 21px; }
+    .feed-meta { color: #8d98a3; font-size: 10px; }
+    .feed-meta strong { display: block; margin-top: 5px; color: #d6dde2; font: 520 10px var(--mono); }
+    .feed-refresh { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; color: #b1bbc4; background: #1a222a; font-size: 9px; }
+    .feed-refresh svg { width: 11px; height: 11px; color: var(--green); }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 19px 0 0; margin-top: 23px; border-top: 1px solid var(--line-soft); color: #717c87; font-size: 10px; line-height: 1.5; }
+    footer a { color: #aab4be; text-decoration: none; border-bottom: 1px solid #424c56; }
+    footer a:hover { color: var(--green); }
+    .footer-right { white-space: nowrap; }
+    .loading { color: #8e99a4; animation: pulse 1.25s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .42; } }
+    @media (max-width: 900px) {
+      main { width: min(100% - 38px, 720px); padding-top: 27px; }
+      .topbar { padding: 0 21px; }
+      .hero-grid, .content-grid, .bottom-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero-side { min-height: 180px; }
+      .side-big { padding-top: 17px; }
+      .side-stack { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+      .chart-card { grid-row: 1; }
+      .bottom-grid { margin-top: 16px; }
+      .network-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .topbar { height: 62px; padding: 0 16px; }
+      .brand { min-width: auto; }
+      .brand-name { font-size: 14px; }
+      .nav { gap: 17px; margin-left: 24px; margin-right: auto; }
+      .nav-item { font-size: 11px; }
+      .nav-item:not(.active) { display: none; }
+      .top-right { min-width: auto; }
+      .market-status { padding: 7px 9px; font-size: 0; gap: 0; }
+      .live-dot { width: 6px; height: 6px; }
+      .icon-button { width: 33px; height: 33px; }
+      main { width: calc(100% - 28px); padding: 24px 0 35px; }
+      .page-heading { align-items: flex-start; }
+      .page-date { max-width: 100px; text-align: right; line-height: 1.4; }
+      .page-date svg { flex-shrink: 0; }
+      .price-card { padding: 21px 19px 19px; }
+      .price-row { gap: 10px; margin-top: 17px; }
+      .price-number { font-size: 38px; }
+      .range-row { gap: 8px; }
+      .range-label { font-size: 9px; gap: 4px; }
+      .range-label strong { font-size: 9px; }
+      .hero-side { padding: 19px; }
+      .chart-head { flex-direction: column; padding: 20px 17px 12px; }
+      .timeframes { width: 100%; justify-content: space-between; }
+      .timeframe { flex: 1; min-width: 0; padding: 7px 2px; font-size: 9px; }
+      .chart-stage { padding-left: 4px; padding-right: 5px; min-height: 278px; }
+      #priceChart { height: 267px; }
+      .chart-legend { padding-left: 17px; }
+      .side-stack { grid-template-columns: minmax(0,1fr); }
+      .network-card { padding: 15px; min-height: 102px; }
+      .network-value { font-size: 19px; }
+      .stats-card, .calc-card { padding: 19px; }
+      .insight-card { padding: 18px; }
+      footer { flex-direction: column; gap: 7px; }
+      .footer-right { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Etherwatch home">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 36" fill="none"><path d="M12 1 2.5 18.2 12 14l9.5 4.2L12 1Z" fill="#fff"/><path d="m2.5 20.1 9.5 14.8 9.5-14.8L12 24.5l-9.5-4.4Z" fill="#E8DEFF"/></svg></div>
+        <div class="brand-name">etherwatch <span> / market</span></div>
+      </div>
+      <nav class="nav" aria-label="Main navigation"><a class="nav-item active" href="#overview">Overview</a><a class="nav-item" href="#chart">Market data</a></nav>
+      <div class="top-right">
+        <div class="market-status" title="Coinbase ETH-USD public market data"><span class="live-dot"></span><span>Trading 24/7</span></div>
+        <button class="icon-button" id="refreshButton" aria-label="Refresh market data" title="Refresh market data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5"/><path d="M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="overview">
+      <div class="page-heading">
+        <div><div class="eyebrow">Ethereum market</div><h1>ETH overview</h1></div>
+        <div class="page-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span id="updatedText">Connecting to market data</span></div>
+      </div>
+
+      <section class="hero-grid" aria-label="Ethereum price overview">
+        <article class="card price-card">
+          <div class="asset-label"><span class="eth-token"><svg viewBox="0 0 24 36" fill="none"><path d="M12 1 2.5 18.2 12 14l9.5 4.2L12 1Z" fill="#d0c2ff"/><path d="m2.5 20.1 9.5 14.8 9.5-14.8L12 24.5l-9.5-4.4Z" fill="#9d8bdb"/></svg></span>Ethereum <span class="ticker">ETH / USD</span></div>
+          <div class="price-row"><div class="price-number loading" id="currentPrice">—</div><div class="change-pill" id="dayChange">—</div></div>
+          <div class="price-caption"><span>24 hour change</span><span class="separator"></span><span id="changeCaption">Coinbase Exchange market</span></div>
+          <div class="range-row" aria-label="Price position in the 24 hour range"><div class="range-label">24h low <strong id="heroLow">—</strong></div><div class="range-track" id="rangeTrack"></div><div class="range-label">24h high <strong id="heroHigh">—</strong></div></div>
+        </article>
+        <article class="card hero-side">
+          <div class="side-heading"><h2>ETH / BTC</h2><span class="small-status">Relative price</span></div>
+          <div class="side-big"><div class="side-value" id="ethBtcPrice">—</div><div class="side-sub">Bitcoin per ether · Coinbase spot market</div></div>
+          <div class="side-foot"><span>BTC spot price</span><strong id="btcSpotPrice">—</strong></div>
+        </article>
+      </section>
+
+      <section class="content-grid" id="chart" aria-label="Market chart and statistics">
+        <article class="card chart-card">
+          <div class="chart-head">
+          <div><h2 class="chart-title">ETH price &amp; volume</h2><div class="chart-subtitle"><span id="chartRangeLabel">Last day</span> · USD · <span id="rangeChange">—</span></div></div>
+            <div class="timeframes" role="group" aria-label="Chart time range">
+              <button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
+            </div>
+          </div>
+          <div class="chart-stage" id="chartStage">
+            <canvas id="priceChart" aria-label="Ethereum price and trading volume chart"></canvas>
+            <div class="chart-tooltip" id="chartTooltip"><div class="tooltip-date" id="tooltipDate"></div><div class="tooltip-price" id="tooltipPrice"></div><div class="tooltip-volume" id="tooltipVolume"></div></div>
+            <div class="chart-error" id="chartError"><strong id="errorTitle">Market data unavailable</strong><p id="errorMessage">The live feed could not be reached. Check your connection and try again.</p><button class="retry-button" id="retryButton">Try again</button></div>
+          </div>
+          <div class="chart-legend"><span class="legend-key"><i class="legend-line"></i> ETH price</span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span id="pointCount"></span></div>
+        </article>
+        <div class="side-stack">
+          <article class="card stats-card">
+            <div class="card-title-row"><h2>24 hour stats</h2><span class="caption">ETH-USD</span></div>
+            <div class="stat-list">
+              <div class="stat-line"><span>24h high</span><strong id="statHigh">—</strong></div>
+              <div class="stat-line"><span>24h low</span><strong id="statLow">—</strong></div>
+              <div class="stat-line"><span>24h volume</span><strong id="statVolume">—</strong></div>
+              <div class="stat-line"><span>30 day volume</span><strong id="statVolume30">—</strong></div>
+              <div class="stat-line"><span>24h opening price</span><strong id="statOpen">—</strong></div>
+            </div>
+          </article>
+          <article class="card calc-card">
+            <div class="card-title-row"><h2>Reference holding</h2><span class="caption">Your sample position</span></div>
+            <div class="calc-intro">Enter an ETH amount and average buy price to estimate your position.</div>
+            <div class="input-wrap"><label for="holdingAmount">ETH held</label><div class="input-box"><input id="holdingAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Reference ETH amount"/><span class="input-suffix">ETH</span></div></div>
+            <div class="input-wrap"><label for="holdingCost">Average buy price</label><div class="input-box"><input id="holdingCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Average ETH purchase price"/><span class="input-suffix">USD / ETH</span></div></div>
+            <div class="holding-results">
+              <div class="calc-result"><span>Current value</span><strong id="holdingValue">—</strong></div>
+              <div class="calc-result"><span>Cost basis</span><strong id="holdingBasis">—</strong></div>
+              <div class="calc-result"><span>Unrealized P/L</span><strong id="holdingPnl">—</strong></div>
+            </div>
+            <div class="holding-hint"><span>Saved only in this browser</span><button class="clear-holding" id="clearHolding" type="button">Clear</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="network-grid" aria-label="Ethereum network activity">
+        <article class="card network-card"><div class="network-label"><span>Market cap · estimate</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="marketCap">—</div><div class="network-note">Coinbase spot price × total ETH supply</div></article>
+        <article class="card network-card"><div class="network-label"><span>Total ETH supply</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="ethSupply">—</div><div class="network-note">Live supply ledger</div></article>
+        <article class="card network-card"><div class="network-label"><span>Net issuance · 24h</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="netIssuance">—</div><div class="network-note">Issuance minus burn</div></article>
+        <article class="card network-card"><div class="network-label"><span>ETH staked</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Supply method ↗</a></div><div class="network-value" id="stakedEth">—</div><div class="network-note">Active validator stake</div></article>
+        <article class="card network-card"><div class="network-label"><span>DeFi TVL</span><a class="metric-source" href="https://defillama.com/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="networkTvl">—</div><div class="network-note">Value locked on Ethereum</div></article>
+        <article class="card network-card"><div class="network-label"><span>Network fees · 24h</span><a class="metric-source" href="https://defillama.com/fees/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="networkFees">—</div><div class="network-note">Fees paid across Ethereum</div></article>
+        <article class="card network-card"><div class="network-label"><span>DEX volume · 24h</span><a class="metric-source" href="https://defillama.com/chain/ethereum" target="_blank" rel="noopener">DeFiLlama ↗</a></div><div class="network-value" id="dexVolume">—</div><div class="network-note">Decentralized exchange activity</div></article>
+        <article class="card network-card"><div class="network-label"><span>Base fee</span><a class="metric-source" href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">Latest block ↗</a></div><div class="network-value" id="gasPrice">—</div><div class="network-note" id="gasNote">Current block · gwei</div></article>
+      </section>
+
+      <section class="bottom-grid" aria-label="Market data sources">
+        <article class="card insight-card">
+          <div class="insight-copy"><div class="eyebrow">Ethereum network pulse</div><p><strong>Market price and network activity describe different parts of ETH.</strong> The chart follows Coinbase ETH-USD trades; network metrics summarize Ethereum usage and DeFi activity. Values can update on different schedules.</p></div>
+          <div class="insight-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 2 8 4.5v11L12 22l-8-4.5v-11L12 2Z"/><path d="m4 6.5 8 4.7 8-4.7M12 11.2V22"/><path d="m8 4.2 8 4.7"/></svg></div>
+        </article>
+        <article class="card feed-card">
+          <div class="feed-heading"><h2>Market data feed</h2><span class="feed-source">PUBLIC APIS</span></div>
+          <div class="feed-line"><div class="feed-meta">Price and candles<strong>Coinbase Exchange</strong></div><div class="feed-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 7v5h-5M4.8 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5M19.2 15a7.5 7.5 0 0 1-12.7 2L4 12"/></svg><span>Quotes 1m · charts 5m</span></div></div>
+        </article>
+      </section>
+
+      <footer><div>Market data is informational and can be delayed, incomplete, or unavailable. Market cap is estimated from price × total supply. Your reference holding stays in this browser and is not sent to an exchange.</div><div class="footer-right">Sources: <a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-stats" target="_blank" rel="noopener">Coinbase</a> · <a href="https://api-docs.defillama.com/" target="_blank" rel="noopener">DeFiLlama</a> · <a href="https://ethsupply.fyi/methodology/" target="_blank" rel="noopener">ETH Supply</a></div></footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const API = "https://api.exchange.coinbase.com/products/ETH-USD";
+      const MARKET_API = "https://api.exchange.coinbase.com";
+      const LLAMA_API = "https://api.llama.fi";
+      const $ = (id) => document.getElementById(id);
+      const HOLDING_KEY = "etherwatch-reference-holding-v1";
+      const state = { stats: null, candles: [], range: "1D", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const RANGE = {
+        "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes" },
+        "1D": { seconds: 86400, granularity: 300, label: "Last day" },
+        "1W": { seconds: 604800, granularity: 3600, label: "Last week" },
+        "1M": { seconds: 2592000, granularity: 21600, label: "Last month" },
+        "3M": { seconds: 7776000, granularity: 86400, label: "Last 3 months" },
+        "1Y": { seconds: 31536000, granularity: 86400, label: "Last year" },
+        "2Y": { seconds: 63072000, granularity: 86400, label: "Last 2 years" }
+      };
+      const money = (n, digits) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits ?? 2, maximumFractionDigits: digits ?? 2 }).format(n) : "—";
+      const moneyShort = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
+      const compact = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
+      const fmtNum = (n, max = 2) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { maximumFractionDigits: max }).format(n) : "—";
+      function setBusy(busy) {
+        state.loading = busy;
+        $("refreshButton").style.opacity = busy ? ".55" : "1";
+        $("refreshButton").style.pointerEvents = busy ? "none" : "auto";
+      }
+      async function getJson(url) {
+        const response = await fetch(url, { headers: { "Accept": "application/json" }, cache: "no-store" });
+        if (!response.ok) throw new Error(`Market API returned ${response.status}`);
+        return response.json();
+      }
+      async function fetchCandles(rangeKey) {
+        const config = RANGE[rangeKey];
+        const end = Math.floor(Date.now() / 1000);
+        const start = end - config.seconds;
+        const maxWindow = config.granularity * 285;
+        const batches = [];
+        for (let cursor = start; cursor < end; cursor += maxWindow) {
+          const chunkEnd = Math.min(end, cursor + maxWindow);
+          const url = `${API}/candles?granularity=${config.granularity}&start=${encodeURIComponent(new Date(cursor * 1000).toISOString())}&end=${encodeURIComponent(new Date(chunkEnd * 1000).toISOString())}`;
+          if (batches.length) await new Promise((resolve) => setTimeout(resolve, 400));
+          batches.push(await getJson(url));
+        }
+        const merged = batches.flat().map((c) => ({ time: Number(c[0]), low: Number(c[1]), high: Number(c[2]), open: Number(c[3]), close: Number(c[4]), volume: Number(c[5]) }))
+          .filter((c) => Number.isFinite(c.time) && Number.isFinite(c.close))
+          .sort((a, b) => a.time - b.time);
+        const unique = merged.filter((c, i) => i === 0 || c.time !== merged[i - 1].time);
+        if (!unique.length) throw new Error("No candle data returned for this range.");
+        return unique;
+      }
+      function markError(message) {
+        $("chartError").classList.add("visible");
+        $("errorTitle").textContent = "Market data unavailable";
+        $("errorMessage").textContent = message || "The live feed could not be reached. Check your connection and try again.";
+      }
+      function clearError() { $("chartError").classList.remove("visible"); }
+      function updateStats(stats) {
+        state.stats = stats;
+        const last = Number(stats.last), open = Number(stats.open), high = Number(stats.high), low = Number(stats.low);
+        const volume = Number(stats.volume), volume30 = Number(stats.volume_30day);
+        const delta = last - open, percent = open ? (delta / open) * 100 : 0;
+        $("currentPrice").textContent = money(last, 2);
+        $("currentPrice").classList.remove("loading");
+        const pill = $("dayChange");
+        pill.classList.toggle("down", delta < 0);
+        pill.innerHTML = `${delta >= 0 ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 4-4 3 3 4-5"/><path d="M10.5 5H14v3.5"/></svg>' : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 4 4 3-3 4 5"/><path d="M10.5 11H14V7.5"/></svg>'}${percent >= 0 ? "+" : ""}${percent.toFixed(2)}%`;
+        $("changeCaption").textContent = `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta), 2)} vs. 24h open`;
+        $("heroLow").textContent = money(low, 2);
+        $("heroHigh").textContent = money(high, 2);
+        const position = high > low ? Math.max(0, Math.min(100, ((last - low) / (high - low)) * 100)) : 50;
+        $("rangeTrack").style.setProperty("--range-position", `${position}%`);
+        $("statHigh").textContent = money(high, 2);
+        $("statLow").textContent = money(low, 2);
+        $("statVolume").textContent = `${compact(volume)} ETH`;
+        $("statVolume30").textContent = `${compact(volume30)} ETH`;
+        $("statOpen").textContent = money(open, 2);
+        recalcHolding();
+      }
+      function updateCrossRate(ethBtc, btcUsd) {
+        const ratio = Number(ethBtc.price), btc = Number(btcUsd.last);
+        $("ethBtcPrice").textContent = Number.isFinite(ratio) ? `${ratio.toFixed(5)} BTC` : "—";
+        $("btcSpotPrice").textContent = Number.isFinite(btc) ? money(btc, 0) : "—";
+      }
+      async function loadCrossRate() {
+        try {
+          const [ethBtc, btcUsd] = await Promise.all([
+            getJson(`${MARKET_API}/products/ETH-BTC/ticker`),
+            getJson(`${MARKET_API}/products/BTC-USD/stats`)
+          ]);
+          updateCrossRate(ethBtc, btcUsd);
+        } catch (error) { console.warn("ETH/BTC quote unavailable", error); }
+      }
+      async function loadNetworkData() {
+        const urls = [
+          `${LLAMA_API}/v2/chains`,
+          `${LLAMA_API}/overview/fees/Ethereum?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true`,
+          `${LLAMA_API}/overview/dexs/Ethereum?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true`
+        ];
+        const results = await Promise.allSettled(urls.map(getJson));
+        const [chainsResult, feesResult, dexResult] = results;
+        if (chainsResult.status === "fulfilled" && Array.isArray(chainsResult.value)) {
+          const ethereum = chainsResult.value.find((chain) => chain.name?.toLowerCase() === "ethereum");
+          if (Number.isFinite(Number(ethereum?.tvl))) $("networkTvl").textContent = moneyShort(Number(ethereum.tvl));
+        }
+        if (feesResult.status === "fulfilled" && Number.isFinite(Number(feesResult.value?.total24h))) {
+          $("networkFees").textContent = moneyShort(Number(feesResult.value.total24h));
+        }
+        if (dexResult.status === "fulfilled" && Number.isFinite(Number(dexResult.value?.total24h))) {
+          $("dexVolume").textContent = moneyShort(Number(dexResult.value.total24h));
+        }
+      }
+      async function loadSupplyData() {
+        const results = await Promise.allSettled([
+          getJson("https://ethsupply.fyi/api/live"),
+          getJson("https://ethsupply.fyi/api/history?range=24h")
+        ]);
+        const liveResult = results[0], historyResult = results[1];
+        if (liveResult.status === "fulfilled") {
+          const data = liveResult.value;
+          const rawSupply = data?.supply?.totalWei?.value;
+          const supply = rawSupply ? Number(rawSupply) / 1e18 : NaN;
+          if (Number.isFinite(supply) && supply > 0) {
+            $("ethSupply").textContent = `${compact(supply)} ETH`;
+            const price = state.stats ? Number(state.stats.last) : NaN;
+            if (Number.isFinite(price)) $("marketCap").textContent = moneyShort(price * supply);
+          }
+          const activeStakeGwei = Number(data?.staking?.activeBalanceGwei?.value);
+          if (Number.isFinite(activeStakeGwei) && activeStakeGwei > 0) $("stakedEth").textContent = `${compact(activeStakeGwei / 1e9)} ETH`;
+          const blocks = Array.isArray(data?.liveBlocks) ? data.liveBlocks : [];
+          const latestBlock = blocks.reduce((latest, block) => Number(block.timestamp) > Number(latest?.timestamp) ? block : latest, null);
+          const baseFeeGwei = latestBlock ? Number(latestBlock.baseFeePerGas) / 1e9 : NaN;
+          if (Number.isFinite(baseFeeGwei) && baseFeeGwei > 0) {
+            $("gasPrice").textContent = `${fmtNum(baseFeeGwei, 2)} gwei`;
+            const price = state.stats ? Number(state.stats.last) : NaN;
+            const baseFeeOnly = Number.isFinite(price) ? money(21000 * baseFeeGwei * 1e-9 * price, 3) : "—";
+            $("gasNote").textContent = `Latest block · 21k gas floor ${baseFeeOnly} (tip excluded)`;
+          }
+        } else { console.warn("ETH supply feed unavailable", liveResult.reason); }
+        if (historyResult.status === "fulfilled") {
+          const rawNet = historyResult.value?.summary?.netWei;
+          const net = rawNet === null || rawNet === undefined ? NaN : Number(rawNet) / 1e18;
+          if (Number.isFinite(net)) {
+            $("netIssuance").textContent = `${net >= 0 ? "+" : "−"}${fmtNum(Math.abs(net), 2)} ETH`;
+            $("netIssuance").style.color = net > 0 ? "#ffca70" : net < 0 ? "#b6f36b" : "#eef1f3";
+          }
+        } else { console.warn("ETH supply history unavailable", historyResult.reason); }
+      }
+      function updateClock() {
+        const now = state.lastUpdated;
+        if (!now) return;
+        const mins = Math.max(0, Math.floor((Date.now() - now.getTime()) / 60000));
+        $("updatedText").textContent = mins < 1 ? "Updated just now" : `Updated ${mins} min ago`;
+      }
+      async function loadStats(quiet = false) {
+        if (!quiet) setBusy(true);
+        try {
+          const stats = await getJson(`${API}/stats`);
+          updateStats(stats);
+          state.lastUpdated = new Date();
+          updateClock();
+          clearError();
+        } catch (error) {
+          console.error(error);
+          if (!state.stats) markError("Unable to connect to Coinbase market data. Check your internet connection or open this page in a browser that allows network access.");
+          $("updatedText").textContent = "Feed unavailable";
+        } finally { if (!quiet) setBusy(false); }
+      }
+      async function loadChart(rangeKey, { quiet = false } = {}) {
+        if (!quiet) {
+          $("chartError").classList.remove("visible");
+          $("chartRangeLabel").textContent = RANGE[rangeKey].label;
+          $("pointCount").textContent = "Loading chart…";
+        }
+        try {
+          const candles = await fetchCandles(rangeKey);
+          state.candles = candles;
+          state.range = rangeKey;
+          $("pointCount").textContent = `${candles.length} data points`;
+          drawChart();
+          clearError();
+        } catch (error) {
+          console.error(error);
+          if (!state.candles.length || state.range !== rangeKey) markError("Could not load price history for this time range. Try again in a moment.");
+          $("pointCount").textContent = "Chart data unavailable";
+        }
+      }
+      function drawChart() {
+        const canvas = $("priceChart"), ctx = canvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
+        const width = rect.width, height = rect.height;
+        if (!width || !height) return;
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        const points = state.candles;
+        if (!points.length) return;
+        const left = 63, right = width - 13, top = 17, plotBottom = height - 87, volTop = height - 61, volBottom = height - 30;
+        const values = points.map((p) => p.close), minRaw = Math.min(...values), maxRaw = Math.max(...values);
+        const spread = maxRaw - minRaw || maxRaw * .005 || 1;
+        const min = minRaw - spread * .12, max = maxRaw + spread * .12;
+        const xAt = (i) => left + (points.length === 1 ? 0 : (i / (points.length - 1)) * (right - left));
+        const yAt = (v) => top + ((max - v) / (max - min)) * (plotBottom - top);
+        ctx.font = '10px "SFMono-Regular", Consolas, monospace';
+        ctx.textBaseline = "middle";
+        for (let n = 0; n <= 4; n++) {
+          const y = top + ((plotBottom - top) / 4) * n, value = max - ((max - min) / 4) * n;
+          ctx.beginPath(); ctx.strokeStyle = "#222a32"; ctx.lineWidth = 1; ctx.setLineDash(n === 4 ? [] : [2, 5]); ctx.moveTo(left, Math.round(y) + .5); ctx.lineTo(right, Math.round(y) + .5); ctx.stroke(); ctx.setLineDash([]);
+          ctx.textAlign = "left"; ctx.fillStyle = "#83909c"; ctx.fillText(money(value, value < 100 ? 2 : 0), 5, y);
+        }
+        const maxVol = Math.max(...points.map((p) => p.volume || 0), 1);
+        const barWidth = Math.max(1, Math.min(7, (right - left) / points.length * .62));
+        points.forEach((p, i) => {
+          const x = xAt(i), h = Math.max(1, ((p.volume || 0) / maxVol) * (volBottom - volTop));
+          ctx.fillStyle = p.close >= p.open ? "rgba(126, 178, 103, .52)" : "rgba(188, 101, 104, .44)";
+          ctx.fillRect(x - barWidth / 2, volBottom - h, barWidth, h);
+        });
+        const first = points[0], last = points[points.length - 1];
+        const rising = last.close >= first.open;
+        const color = rising ? "#b6f36b" : "#ff777b";
+        ctx.beginPath(); points.forEach((p, i) => { const x = xAt(i), y = yAt(p.close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.stroke();
+        const gradient = ctx.createLinearGradient(0, top, 0, plotBottom);
+        gradient.addColorStop(0, rising ? "rgba(182,243,107,.16)" : "rgba(255,119,123,.15)"); gradient.addColorStop(1, "rgba(16,22,29,0)");
+        ctx.lineTo(xAt(points.length - 1), plotBottom); ctx.lineTo(xAt(0), plotBottom); ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
+        const latestX = xAt(points.length - 1), latestY = yAt(last.close);
+        ctx.beginPath(); ctx.arc(latestX, latestY, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+        ctx.beginPath(); ctx.arc(latestX, latestY, 7, 0, Math.PI * 2); ctx.strokeStyle = rising ? "rgba(182,243,107,.23)" : "rgba(255,119,123,.24)"; ctx.lineWidth = 1; ctx.stroke();
+        const ticks = [0, Math.floor((points.length - 1) / 3), Math.floor(2 * (points.length - 1) / 3), points.length - 1];
+        const used = new Set(); ctx.fillStyle = "#7d8995"; ctx.textBaseline = "middle";
+        ticks.forEach((idx, slot) => {
+          if (used.has(idx)) return; used.add(idx);
+          const date = new Date(points[idx].time * 1000);
+          const label = state.range === "15M" || state.range === "1D" ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : date.toLocaleDateString([], { month: "short", day: "numeric" });
+          ctx.textAlign = slot === 0 ? "left" : slot === ticks.length - 1 ? "right" : "center"; ctx.fillText(label, xAt(idx), height - 12);
+        });
+        ctx.textAlign = "left"; ctx.fillStyle = "#6f7b87"; ctx.font = '9px "SFMono-Regular", Consolas, monospace'; ctx.fillText("VOL", left, volBottom + 10);
+        const change = ((last.close / first.open) - 1) * 100;
+        $("rangeChange").textContent = `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over this range`;
+        $("rangeChange").style.color = change >= 0 ? "#b6f36b" : "#ff777b";
+      }
+      function loadHolding() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(HOLDING_KEY) || "null");
+          if (saved) {
+            $("holdingAmount").value = saved.amount ?? "";
+            $("holdingCost").value = saved.cost ?? "";
+          }
+        } catch (error) { console.warn("Could not read saved reference holding", error); }
+      }
+      function saveHolding() {
+        try {
+          localStorage.setItem(HOLDING_KEY, JSON.stringify({ amount: $("holdingAmount").value, cost: $("holdingCost").value }));
+        } catch (error) { console.warn("Could not save reference holding", error); }
+      }
+      function recalcHolding() {
+        const amount = Number($("holdingAmount").value), cost = Number($("holdingCost").value), price = state.stats ? Number(state.stats.last) : NaN;
+        const validAmount = $("holdingAmount").value !== "" && Number.isFinite(amount) && amount >= 0;
+        const value = validAmount && Number.isFinite(price) ? amount * price : NaN;
+        const basis = validAmount && $("holdingCost").value !== "" && Number.isFinite(cost) && cost >= 0 ? amount * cost : NaN;
+        $("holdingValue").textContent = money(value, 2);
+        $("holdingBasis").textContent = money(basis, 2);
+        const pnl = value - basis;
+        const pnlEl = $("holdingPnl");
+        pnlEl.textContent = Number.isFinite(pnl) ? `${pnl >= 0 ? "+" : "−"}${money(Math.abs(pnl), 2)}` : "—";
+        pnlEl.classList.toggle("pnl-positive", Number.isFinite(pnl) && pnl >= 0);
+        pnlEl.classList.toggle("pnl-negative", Number.isFinite(pnl) && pnl < 0);
+      }
+      function tooltipAt(event) {
+        const points = state.candles; if (!points.length) return;
+        const canvas = $("priceChart"), rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left, left = 63, right = rect.width - 13;
+        const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / (right - left)) * (points.length - 1))));
+        const p = points[index], tooltip = $("chartTooltip"), stageRect = $("chartStage").getBoundingClientRect();
+        const date = new Date(p.time * 1000);
+        $("tooltipDate").textContent = date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        $("tooltipPrice").textContent = money(p.close, 2);
+        $("tooltipVolume").textContent = `Vol ${fmtNum(p.volume, 2)} ETH`;
+        tooltip.style.display = "block";
+        const px = event.clientX - stageRect.left + 14;
+        tooltip.style.left = `${Math.max(8, Math.min(px, stageRect.width - 155))}px`;
+        tooltip.style.top = `${Math.max(4, event.clientY - stageRect.top - 12)}px`;
+      }
+      $("priceChart").addEventListener("mousemove", tooltipAt);
+      $("priceChart").addEventListener("mouseleave", () => { $("chartTooltip").style.display = "none"; });
+      [$("holdingAmount"), $("holdingCost")].forEach((input) => input.addEventListener("input", () => { saveHolding(); recalcHolding(); }));
+      $("clearHolding").addEventListener("click", () => {
+        $("holdingAmount").value = ""; $("holdingCost").value = "";
+        try { localStorage.removeItem(HOLDING_KEY); } catch (error) { console.warn("Could not clear saved holding", error); }
+        recalcHolding();
+      });
+      async function refreshAll() {
+        await Promise.all([loadStats(), loadChart(state.range), loadCrossRate(), loadNetworkData(), loadSupplyData()]);
+      }
+      $("refreshButton").addEventListener("click", refreshAll);
+      $("retryButton").addEventListener("click", refreshAll);
+      document.querySelectorAll(".timeframe").forEach((button) => button.addEventListener("click", async () => {
+        const range = button.dataset.range;
+        document.querySelectorAll(".timeframe").forEach((b) => b.classList.toggle("active", b === button));
+        await loadChart(range);
+      }));
+      let resizeTimer;
+      window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawChart, 100); });
+      async function start() {
+        loadHolding();
+        await Promise.all([loadStats(), loadChart(state.range)]);
+        loadCrossRate();
+        loadNetworkData();
+        loadSupplyData();
+        state.refreshTimer = setInterval(() => { loadStats(true); updateClock(); }, 60000);
+        state.chartTimer = setInterval(() => { loadChart(state.range, { quiet: true }); }, 300000);
+        state.networkTimer = setInterval(() => { loadNetworkData(); loadSupplyData(); loadCrossRate(); }, 300000);
+        setInterval(updateClock, 15000);
+      }
+      start();
+    })();
+  </script>
+</body>
+</html>
