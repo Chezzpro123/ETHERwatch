@@ -118,6 +118,8 @@
     .content-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, .85fr); gap: 16px; margin-top: 16px; align-items: start; }
     .chart-card { overflow: hidden; }
     .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 23px 25px 14px; }
+    .chart-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .chart-control-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
     .chart-title { margin: 0; font-size: 14px; font-weight: 610; letter-spacing: -.02em; }
     .chart-subtitle { margin-top: 6px; color: var(--muted); font-size: 11px; }
     .chart-subtitle span { color: #cad1d7; font-family: var(--mono); }
@@ -125,16 +127,25 @@
     .timeframe { min-width: 35px; border: 0; border-radius: 6px; padding: 6px 8px; color: #88939e; background: transparent; font-size: 10px; font-weight: 620; cursor: pointer; transition: .16s ease; }
     .timeframe:hover { color: #d4dbe0; }
     .timeframe.active { color: #171d17; background: var(--green); }
-    .chart-stage { position: relative; padding: 0 14px 7px 9px; min-height: 315px; }
-    #priceChart { display: block; width: 100%; height: 300px; cursor: crosshair; }
+    .chart-modes { display: flex; gap: 2px; align-items: center; background: #0d1217; padding: 3px; border: 1px solid #222a32; border-radius: 9px; }
+    .chart-mode { border: 0; border-radius: 6px; padding: 6px 9px; color: #88939e; background: transparent; font-size: 10px; font-weight: 620; cursor: pointer; transition: .16s ease; }
+    .chart-mode:hover { color: #d4dbe0; }
+    .chart-mode.active { color: #171d17; background: var(--green); }
+    .chart-resize { display: flex; align-items: center; gap: 6px; color: #8995a0; font-size: 9px; white-space: nowrap; }
+    .chart-resize input { width: 76px; accent-color: var(--green); cursor: ew-resize; }
+    .chart-resize output { min-width: 31px; color: #cbd3d9; font: 10px var(--mono); }
+    .chart-stage { position: relative; padding: 0 14px 7px 9px; min-height: calc(var(--chart-height, 300px) + 15px); }
+    #priceChart { display: block; width: 100%; height: var(--chart-height, 300px); cursor: crosshair; }
     .chart-tooltip { position: absolute; display: none; pointer-events: none; z-index: 2; min-width: 137px; padding: 9px 10px; border: 1px solid #35404a; border-radius: 8px; background: rgba(10, 14, 18, .96); box-shadow: 0 8px 26px rgba(0, 0, 0, .35); font-size: 10px; }
     .tooltip-date { color: #87929e; margin-bottom: 5px; }
     .tooltip-price { color: #f2f5f7; font: 600 12px var(--mono); }
+    .tooltip-ohlc { color: #c1cbd3; margin-top: 5px; font: 9px/1.55 var(--mono); }
     .tooltip-volume { color: #9da7b0; margin-top: 4px; }
     .chart-legend { display: flex; align-items: center; gap: 15px; padding: 0 25px 18px; color: #8b96a1; font-size: 10px; }
     .legend-key { display: inline-flex; align-items: center; gap: 6px; }
     .legend-line { width: 13px; height: 2px; background: var(--green); border-radius: 2px; }
     .legend-bar { width: 8px; height: 8px; border-radius: 2px; background: #526d56; }
+    .legend-candle { width: 10px; height: 10px; border-left: 2px solid #b6f36b; border-right: 2px solid #ff777b; background: linear-gradient(90deg, transparent 42%, #b6f36b 42%, #b6f36b 58%, transparent 58%); }
     .chart-error { display: none; position: absolute; inset: 45px 20px 20px; z-index: 3; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 24px; border-radius: 12px; background: rgba(17, 22, 29, .92); }
     .chart-error.visible { display: flex; }
     .chart-error strong { font-size: 13px; font-weight: 600; }
@@ -157,11 +168,14 @@
     .input-box { display: flex; align-items: center; border: 1px solid #2a333d; border-radius: 9px; background: #0d1217; transition: border .15s; }
     .input-box:focus-within { border-color: #596d50; }
     .input-box input { flex: 1; min-width: 0; padding: 11px 12px; outline: 0; border: 0; background: transparent; color: var(--text); font: 550 13px var(--mono); }
+    .input-box select { width: 100%; padding: 11px 12px; outline: 0; border: 0; background: transparent; color: var(--text); font: 520 11px var(--sans); cursor: pointer; }
+    .input-box select option { color: var(--text); background: #11171e; }
     .input-suffix { padding-right: 12px; color: #aeb8c0; font-size: 10px; font-weight: 630; }
     .calc-result { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid var(--line-soft); }
     .calc-result span { color: var(--muted); font-size: 10px; }
     .calc-result strong { color: var(--green); font: 580 17px var(--mono); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
     .calc-note { margin-top: 9px; color: #6d7883; font-size: 9px; line-height: 1.4; }
+    .calc-note a { color: #9ca8b3; text-underline-offset: 2px; }
     .holding-results { margin-top: 12px; }
     .holding-results .calc-result { margin-top: 0; padding: 11px 0; }
     .holding-results .calc-result:first-child { border-top: 1px solid var(--line-soft); }
@@ -228,10 +242,12 @@
       .range-label strong { font-size: 9px; }
       .hero-side { padding: 19px; }
       .chart-head { flex-direction: column; padding: 20px 17px 12px; }
+      .chart-controls { width: 100%; align-items: stretch; }
       .timeframes { width: 100%; justify-content: space-between; }
       .timeframe { flex: 1; min-width: 0; padding: 7px 2px; font-size: 9px; }
-      .chart-stage { padding-left: 4px; padding-right: 5px; min-height: 278px; }
-      #priceChart { height: 267px; }
+      .chart-control-row { justify-content: space-between; flex-wrap: wrap; }
+      .chart-resize input { width: min(26vw, 110px); }
+      .chart-stage { padding-left: 4px; padding-right: 5px; }
       .chart-legend { padding-left: 17px; }
       .side-stack { grid-template-columns: minmax(0,1fr); }
       .network-card { padding: 15px; min-height: 102px; }
@@ -284,16 +300,28 @@
         <article class="card chart-card">
           <div class="chart-head">
           <div><h2 class="chart-title">ETH price &amp; volume</h2><div class="chart-subtitle"><span id="chartRangeLabel">Last day</span> · USD · <span id="rangeChange">—</span></div></div>
-            <div class="timeframes" role="group" aria-label="Chart time range">
-              <button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
+            <div class="chart-controls">
+              <div class="timeframes" role="group" aria-label="Chart time range">
+                <button class="timeframe" data-range="15M">15m</button><button class="timeframe active" data-range="1D">1d</button><button class="timeframe" data-range="1W">1w</button><button class="timeframe" data-range="1M">1m</button><button class="timeframe" data-range="3M">3m</button><button class="timeframe" data-range="1Y">1y</button><button class="timeframe" data-range="2Y">2y</button>
+              </div>
+              <div class="chart-control-row">
+                <div class="chart-modes" role="group" aria-label="Chart style">
+                  <button class="chart-mode active" data-chart-mode="line" aria-pressed="true">Line</button>
+                  <button class="chart-mode" data-chart-mode="bars" aria-pressed="false">OHLC bars</button>
+                </div>
+                <label class="chart-resize" for="chartHeight">Height
+                  <input id="chartHeight" type="range" min="240" max="520" step="20" value="300" aria-label="Chart height"/>
+                  <output id="chartHeightValue" for="chartHeight">300px</output>
+                </label>
+              </div>
             </div>
           </div>
           <div class="chart-stage" id="chartStage">
             <canvas id="priceChart" aria-label="Ethereum price and trading volume chart"></canvas>
-            <div class="chart-tooltip" id="chartTooltip"><div class="tooltip-date" id="tooltipDate"></div><div class="tooltip-price" id="tooltipPrice"></div><div class="tooltip-volume" id="tooltipVolume"></div></div>
+            <div class="chart-tooltip" id="chartTooltip"><div class="tooltip-date" id="tooltipDate"></div><div class="tooltip-price" id="tooltipPrice"></div><div class="tooltip-ohlc" id="tooltipOhlc" hidden></div><div class="tooltip-volume" id="tooltipVolume"></div></div>
             <div class="chart-error" id="chartError"><strong id="errorTitle">Market data unavailable</strong><p id="errorMessage">The live feed could not be reached. Check your connection and try again.</p><button class="retry-button" id="retryButton">Try again</button></div>
           </div>
-          <div class="chart-legend"><span class="legend-key"><i class="legend-line"></i> ETH price</span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span id="pointCount"></span></div>
+          <div class="chart-legend"><span class="legend-key"><i class="legend-line" id="priceLegendMark"></i><span id="priceLegendLabel">ETH price</span></span><span class="legend-key"><i class="legend-bar"></i> Trading volume (ETH)</span><span id="pointCount"></span></div>
         </article>
         <div class="side-stack">
           <article class="card stats-card">
@@ -310,7 +338,9 @@
             <div class="card-title-row"><h2>Reference holding</h2><span class="caption">Your sample position</span></div>
             <div class="calc-intro">Enter an ETH amount and average buy price to estimate your position.</div>
             <div class="input-wrap"><label for="holdingAmount">ETH held</label><div class="input-box"><input id="holdingAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Reference ETH amount"/><span class="input-suffix">ETH</span></div></div>
-            <div class="input-wrap"><label for="holdingCost">Average buy price</label><div class="input-box"><input id="holdingCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Average ETH purchase price"/><span class="input-suffix">USD / ETH</span></div></div>
+            <div class="input-wrap"><label for="holdingCost">Average buy price</label><div class="input-box"><input id="holdingCost" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Average ETH purchase price"/><span class="input-suffix" id="holdingCostSuffix">USD / ETH</span></div></div>
+            <div class="input-wrap"><label for="holdingCurrency">Holding currency</label><div class="input-box"><select id="holdingCurrency" aria-label="Reference holding currency"><option value="USD">USD · US dollar</option><option value="PHP">PHP · Philippine peso</option></select></div></div>
+            <div class="calc-note"><span id="fxRateText">Loading USD/PHP reference rate…</span> · <a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a></div>
             <div class="holding-results">
               <div class="calc-result"><span>Current value</span><strong id="holdingValue">—</strong></div>
               <div class="calc-result"><span>Cost basis</span><strong id="holdingBasis">—</strong></div>
@@ -358,7 +388,8 @@
       const ETHWATCH_API = "https://data.ethwatch.org/snapshot.json";
       const $ = (id) => document.getElementById(id);
       const HOLDING_KEY = "etherwatch-reference-holding-v1";
-      const state = { stats: null, supply: null, candles: [], range: "1D", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const CHART_PREFS_KEY = "etherwatch-chart-preferences-v1";
+      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
         "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes" },
         "1D": { seconds: 86400, granularity: 300, label: "Last day" },
@@ -369,6 +400,7 @@
         "2Y": { seconds: 63072000, granularity: 86400, label: "Last 2 years" }
       };
       const money = (n, digits) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits ?? 2, maximumFractionDigits: digits ?? 2 }).format(n) : "—";
+      const currencyMoney = (n, currency, digits = 2) => Number.isFinite(n) ? new Intl.NumberFormat(currency === "PHP" ? "en-PH" : "en-US", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n) : "—";
       const moneyShort = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
       const compact = (n) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n) : "—";
       const fmtNum = (n, max = 2) => Number.isFinite(n) ? new Intl.NumberFormat("en-US", { maximumFractionDigits: max }).format(n) : "—";
@@ -571,6 +603,32 @@
           $("pointCount").textContent = "Chart data unavailable";
         }
       }
+      function updateChartControls() {
+        document.querySelectorAll(".chart-mode").forEach((button) => {
+          const active = button.dataset.chartMode === state.chartMode;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        $("priceLegendLabel").textContent = state.chartMode === "line" ? "ETH price" : "OHLC bars";
+        $("priceLegendMark").className = state.chartMode === "line" ? "legend-line" : "legend-candle";
+        $("priceChart").setAttribute("aria-label", state.chartMode === "line" ? "Ethereum price line and trading volume chart" : "Ethereum OHLC price bars and trading volume chart");
+      }
+      function loadChartPreferences() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(CHART_PREFS_KEY) || "null");
+          if (saved && (saved.mode === "line" || saved.mode === "bars")) state.chartMode = saved.mode;
+          const height = saved ? Number(saved.height) : NaN;
+          if (Number.isFinite(height)) state.chartHeight = Math.max(240, Math.min(520, Math.round(height / 20) * 20));
+        } catch (error) { console.warn("Could not read chart preferences", error); }
+        $("chartHeight").value = String(state.chartHeight);
+        $("chartHeightValue").textContent = state.chartHeight + "px";
+        $("chartStage").style.setProperty("--chart-height", state.chartHeight + "px");
+        updateChartControls();
+      }
+      function saveChartPreferences() {
+        try { localStorage.setItem(CHART_PREFS_KEY, JSON.stringify({ mode: state.chartMode, height: state.chartHeight })); }
+        catch (error) { console.warn("Could not save chart preferences", error); }
+      }
       function drawChart() {
         const canvas = $("priceChart"), ctx = canvas.getContext("2d");
         const rect = canvas.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
@@ -582,7 +640,10 @@
         const points = state.candles;
         if (!points.length) return;
         const left = 63, right = width - 13, top = 17, plotBottom = height - 87, volTop = height - 61, volBottom = height - 30;
-        const values = points.map((p) => p.close), minRaw = Math.min(...values), maxRaw = Math.max(...values);
+        const values = state.chartMode === "bars"
+          ? points.flatMap((p) => [p.low, p.high, p.open, p.close].filter(Number.isFinite))
+          : points.map((p) => p.close);
+        const minRaw = Math.min(...values), maxRaw = Math.max(...values);
         const spread = maxRaw - minRaw || maxRaw * .005 || 1;
         const min = minRaw - spread * .12, max = maxRaw + spread * .12;
         const xAt = (i) => left + (points.length === 1 ? 0 : (i / (points.length - 1)) * (right - left));
@@ -595,23 +656,41 @@
           ctx.textAlign = "left"; ctx.fillStyle = "#83909c"; ctx.fillText(money(value, value < 100 ? 2 : 0), 5, y);
         }
         const maxVol = Math.max(...points.map((p) => p.volume || 0), 1);
-        const barWidth = Math.max(1, Math.min(7, (right - left) / points.length * .62));
+        const volumeWidth = Math.max(1, Math.min(7, (right - left) / points.length * .62));
         points.forEach((p, i) => {
           const x = xAt(i), h = Math.max(1, ((p.volume || 0) / maxVol) * (volBottom - volTop));
           ctx.fillStyle = p.close >= p.open ? "rgba(126, 178, 103, .52)" : "rgba(188, 101, 104, .44)";
-          ctx.fillRect(x - barWidth / 2, volBottom - h, barWidth, h);
+          ctx.fillRect(x - volumeWidth / 2, volBottom - h, volumeWidth, h);
         });
         const first = points[0], last = points[points.length - 1];
         const rising = last.close >= first.open;
         const color = rising ? "#b6f36b" : "#ff777b";
-        ctx.beginPath(); points.forEach((p, i) => { const x = xAt(i), y = yAt(p.close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-        ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.stroke();
-        const gradient = ctx.createLinearGradient(0, top, 0, plotBottom);
-        gradient.addColorStop(0, rising ? "rgba(182,243,107,.16)" : "rgba(255,119,123,.15)"); gradient.addColorStop(1, "rgba(16,22,29,0)");
-        ctx.lineTo(xAt(points.length - 1), plotBottom); ctx.lineTo(xAt(0), plotBottom); ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
-        const latestX = xAt(points.length - 1), latestY = yAt(last.close);
-        ctx.beginPath(); ctx.arc(latestX, latestY, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
-        ctx.beginPath(); ctx.arc(latestX, latestY, 7, 0, Math.PI * 2); ctx.strokeStyle = rising ? "rgba(182,243,107,.23)" : "rgba(255,119,123,.24)"; ctx.lineWidth = 1; ctx.stroke();
+        if (state.chartMode === "line") {
+          ctx.beginPath();
+          points.forEach((p, i) => { const x = xAt(i), y = yAt(p.close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          const gradient = ctx.createLinearGradient(0, top, 0, plotBottom);
+          gradient.addColorStop(0, rising ? "rgba(182,243,107,.16)" : "rgba(255,119,123,.15)");
+          gradient.addColorStop(1, "rgba(16,22,29,0)");
+          ctx.lineTo(xAt(points.length - 1), plotBottom); ctx.lineTo(xAt(0), plotBottom); ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
+          ctx.beginPath();
+          points.forEach((p, i) => { const x = xAt(i), y = yAt(p.close); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.stroke();
+          const latestX = xAt(points.length - 1), latestY = yAt(last.close);
+          ctx.beginPath(); ctx.arc(latestX, latestY, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+          ctx.beginPath(); ctx.arc(latestX, latestY, 7, 0, Math.PI * 2); ctx.strokeStyle = rising ? "rgba(182,243,107,.23)" : "rgba(255,119,123,.24)"; ctx.lineWidth = 1; ctx.stroke();
+        } else {
+          const slotWidth = (right - left) / Math.max(1, points.length - 1);
+          const tickWidth = Math.max(1, Math.min(7, slotWidth * .58));
+          points.forEach((p, i) => {
+            const x = xAt(i), open = Number.isFinite(p.open) ? p.open : p.close;
+            const high = Number.isFinite(p.high) ? p.high : Math.max(open, p.close);
+            const low = Number.isFinite(p.low) ? p.low : Math.min(open, p.close);
+            const up = p.close >= open, candleColor = up ? "#b6f36b" : "#ff777b";
+            ctx.strokeStyle = candleColor; ctx.fillStyle = candleColor; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x + .5, yAt(high)); ctx.lineTo(x + .5, yAt(low)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - tickWidth, yAt(open) + .5); ctx.lineTo(x + .5, yAt(open) + .5); ctx.moveTo(x + .5, yAt(p.close) + .5); ctx.lineTo(x + tickWidth, yAt(p.close) + .5); ctx.stroke();
+          });
+        }
         const ticks = [0, Math.floor((points.length - 1) / 3), Math.floor(2 * (points.length - 1) / 3), points.length - 1];
         const used = new Set(); ctx.fillStyle = "#7d8995"; ctx.textBaseline = "middle";
         ticks.forEach((idx, slot) => {
@@ -622,8 +701,32 @@
         });
         ctx.textAlign = "left"; ctx.fillStyle = "#6f7b87"; ctx.font = '9px "SFMono-Regular", Consolas, monospace'; ctx.fillText("VOL", left, volBottom + 10);
         const change = ((last.close / first.open) - 1) * 100;
-        $("rangeChange").textContent = `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over this range`;
+        $("rangeChange").textContent = (change >= 0 ? "+" : "") + change.toFixed(2) + "% over this range";
         $("rangeChange").style.color = change >= 0 ? "#b6f36b" : "#ff777b";
+      }
+      function updateHoldingCurrencyUi() {
+        $("holdingCurrency").value = state.holdingCurrency;
+        $("holdingCostSuffix").textContent = state.holdingCurrency + " / ETH";
+      }
+      function updateFxRateNote() {
+        if (Number.isFinite(state.usdToPhp) && state.usdToPhp > 0) {
+          $("fxRateText").textContent = "1 USD = " + fmtNum(state.usdToPhp, 4) + " PHP · reference rate dated " + state.fxRateDate + " (not a trading quote)";
+        } else {
+          $("fxRateText").textContent = "USD/PHP reference rate unavailable; refresh to retry.";
+        }
+      }
+      async function loadFxRate() {
+        try {
+          const data = await getJson("https://api.frankfurter.dev/v2/rate/USD/PHP");
+          const rate = Number(data.rate);
+          if (!Number.isFinite(rate) || rate <= 0) throw new Error("The USD/PHP reference rate was invalid.");
+          state.usdToPhp = rate;
+          state.fxRateDate = data.date || "latest";
+        } catch (error) {
+          console.warn("USD/PHP reference rate unavailable", error);
+        }
+        updateFxRateNote();
+        recalcHolding();
       }
       function loadHolding() {
         try {
@@ -631,24 +734,30 @@
           if (saved) {
             $("holdingAmount").value = saved.amount ?? "";
             $("holdingCost").value = saved.cost ?? "";
+            state.holdingCurrency = saved.currency === "PHP" ? "PHP" : "USD";
           }
         } catch (error) { console.warn("Could not read saved reference holding", error); }
+        updateHoldingCurrencyUi();
       }
       function saveHolding() {
         try {
-          localStorage.setItem(HOLDING_KEY, JSON.stringify({ amount: $("holdingAmount").value, cost: $("holdingCost").value }));
+          localStorage.setItem(HOLDING_KEY, JSON.stringify({ amount: $("holdingAmount").value, cost: $("holdingCost").value, currency: state.holdingCurrency }));
         } catch (error) { console.warn("Could not save reference holding", error); }
       }
       function recalcHolding() {
-        const amount = Number($("holdingAmount").value), cost = Number($("holdingCost").value), price = state.stats ? Number(state.stats.last) : NaN;
+        const amount = Number($("holdingAmount").value), cost = Number($("holdingCost").value);
+        const price = state.stats ? Number(state.stats.last) : NaN;
         const validAmount = $("holdingAmount").value !== "" && Number.isFinite(amount) && amount >= 0;
-        const value = validAmount && Number.isFinite(price) ? amount * price : NaN;
+        const marketValueUsd = validAmount && Number.isFinite(price) ? amount * price : NaN;
+        const value = state.holdingCurrency === "PHP"
+          ? (Number.isFinite(marketValueUsd) && Number.isFinite(state.usdToPhp) ? marketValueUsd * state.usdToPhp : NaN)
+          : marketValueUsd;
         const basis = validAmount && $("holdingCost").value !== "" && Number.isFinite(cost) && cost >= 0 ? amount * cost : NaN;
-        $("holdingValue").textContent = money(value, 2);
-        $("holdingBasis").textContent = money(basis, 2);
+        $("holdingValue").textContent = currencyMoney(value, state.holdingCurrency);
+        $("holdingBasis").textContent = currencyMoney(basis, state.holdingCurrency);
         const pnl = value - basis;
         const pnlEl = $("holdingPnl");
-        pnlEl.textContent = Number.isFinite(pnl) ? `${pnl >= 0 ? "+" : "−"}${money(Math.abs(pnl), 2)}` : "—";
+        pnlEl.textContent = Number.isFinite(pnl) ? (pnl >= 0 ? "+" : "−") + currencyMoney(Math.abs(pnl), state.holdingCurrency) : "—";
         pnlEl.classList.toggle("pnl-positive", Number.isFinite(pnl) && pnl >= 0);
         pnlEl.classList.toggle("pnl-negative", Number.isFinite(pnl) && pnl < 0);
       }
@@ -656,27 +765,63 @@
         const points = state.candles; if (!points.length) return;
         const canvas = $("priceChart"), rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left, left = 63, right = rect.width - 13;
-        const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / (right - left)) * (points.length - 1))));
+        const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / Math.max(1, right - left)) * (points.length - 1))));
         const p = points[index], tooltip = $("chartTooltip"), stageRect = $("chartStage").getBoundingClientRect();
         const date = new Date(p.time * 1000);
         $("tooltipDate").textContent = date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-        $("tooltipPrice").textContent = money(p.close, 2);
-        $("tooltipVolume").textContent = `Vol ${fmtNum(p.volume, 2)} ETH`;
+        $("tooltipPrice").textContent = (state.chartMode === "line" ? "Price " : "Close ") + money(p.close, 2);
+        const ohlc = $("tooltipOhlc");
+        ohlc.hidden = state.chartMode !== "bars";
+        if (state.chartMode === "bars") {
+          ohlc.textContent = "O " + money(p.open, 2) + "  H " + money(p.high, 2) + "\nL " + money(p.low, 2) + "  C " + money(p.close, 2);
+        }
+        $("tooltipVolume").textContent = "Vol " + fmtNum(p.volume, 2) + " ETH";
         tooltip.style.display = "block";
         const px = event.clientX - stageRect.left + 14;
-        tooltip.style.left = `${Math.max(8, Math.min(px, stageRect.width - 155))}px`;
-        tooltip.style.top = `${Math.max(4, event.clientY - stageRect.top - 12)}px`;
+        tooltip.style.left = Math.max(8, Math.min(px, stageRect.width - 155)) + "px";
+        tooltip.style.top = Math.max(4, event.clientY - stageRect.top - 12) + "px";
       }
       $("priceChart").addEventListener("mousemove", tooltipAt);
       $("priceChart").addEventListener("mouseleave", () => { $("chartTooltip").style.display = "none"; });
       [$("holdingAmount"), $("holdingCost")].forEach((input) => input.addEventListener("input", () => { saveHolding(); recalcHolding(); }));
+      $("holdingCurrency").addEventListener("change", () => {
+        const nextCurrency = $("holdingCurrency").value, previousCurrency = state.holdingCurrency;
+        if (nextCurrency === previousCurrency) return;
+        const costField = $("holdingCost");
+        if (costField.value !== "" && Number.isFinite(Number(costField.value))) {
+          if (!Number.isFinite(state.usdToPhp) || state.usdToPhp <= 0) {
+            $("holdingCurrency").value = previousCurrency;
+            $("fxRateText").textContent = "Wait for the USD/PHP reference rate before changing the saved price currency.";
+            return;
+          }
+          const oldCost = Number(costField.value);
+          costField.value = String(previousCurrency === "USD" ? oldCost * state.usdToPhp : oldCost / state.usdToPhp);
+        }
+        state.holdingCurrency = nextCurrency;
+        updateHoldingCurrencyUi();
+        saveHolding();
+        recalcHolding();
+      });
+      document.querySelectorAll(".chart-mode").forEach((button) => button.addEventListener("click", () => {
+        state.chartMode = button.dataset.chartMode;
+        updateChartControls();
+        saveChartPreferences();
+        drawChart();
+      }));
+      $("chartHeight").addEventListener("input", () => {
+        state.chartHeight = Number($("chartHeight").value);
+        $("chartHeightValue").textContent = state.chartHeight + "px";
+        $("chartStage").style.setProperty("--chart-height", state.chartHeight + "px");
+        saveChartPreferences();
+        drawChart();
+      });
       $("clearHolding").addEventListener("click", () => {
         $("holdingAmount").value = ""; $("holdingCost").value = "";
-        try { localStorage.removeItem(HOLDING_KEY); } catch (error) { console.warn("Could not clear saved holding", error); }
+        saveHolding();
         recalcHolding();
       });
       async function refreshAll() {
-        await Promise.all([loadStats(), loadChart(state.range), loadCrossRate(), loadNetworkData(), loadSupplyData()]);
+        await Promise.all([loadStats(), loadChart(state.range), loadCrossRate(), loadNetworkData(), loadSupplyData(), loadFxRate()]);
       }
       $("refreshButton").addEventListener("click", refreshAll);
       $("retryButton").addEventListener("click", refreshAll);
@@ -689,13 +834,15 @@
       window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawChart, 100); });
       async function start() {
         loadHolding();
-        await Promise.all([loadStats(), loadChart(state.range)]);
+        loadChartPreferences();
+        await Promise.all([loadStats(), loadChart(state.range), loadFxRate()]);
         loadCrossRate();
         loadNetworkData();
         loadSupplyData();
         state.refreshTimer = setInterval(() => { loadStats(true); updateClock(); }, 60000);
         state.chartTimer = setInterval(() => { loadChart(state.range, { quiet: true }); }, 300000);
         state.networkTimer = setInterval(() => { loadNetworkData(); loadSupplyData(); loadCrossRate(); }, 300000);
+        setInterval(loadFxRate, 3600000);
         setInterval(updateClock, 15000);
       }
       start();
