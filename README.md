@@ -10,7 +10,7 @@ The repository and Pages site are public, so anyone with the URL can view them. 
 ## Dashboard
 
 - ETH/USD price, 24-hour range, and Coinbase exchange volume
-- Resizable price and volume chart with line or OHLC bar modes: 15m, 1d, 1w, 1m, 3m, 1y, and 2y; chart style and height are saved in this browser
+- Resizable price and volume chart with line or OHLC bar modes, wheel/button zoom, and drag panning: 15m, 1d, 1w, 1m, 3m, 1y, and 2y; chart style and height are saved in this browser
 - ETH/BTC spot rate
 - Estimated ETH market cap, total supply, net daily issuance rate, and validator stake
 - Ethereum DeFi TVL, network fees, DEX volume, and base fee

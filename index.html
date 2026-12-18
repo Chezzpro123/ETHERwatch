@@ -119,7 +119,7 @@
     .chart-card { overflow: hidden; }
     .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 23px 25px 14px; }
     .chart-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-    .chart-control-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .chart-control-row { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
     .chart-title { margin: 0; font-size: 14px; font-weight: 610; letter-spacing: -.02em; }
     .chart-subtitle { margin-top: 6px; color: var(--muted); font-size: 11px; }
     .chart-subtitle span { color: #cad1d7; font-family: var(--mono); }
@@ -134,8 +134,16 @@
     .chart-resize { display: flex; align-items: center; gap: 6px; color: #8995a0; font-size: 9px; white-space: nowrap; }
     .chart-resize input { width: 76px; accent-color: var(--green); cursor: ew-resize; }
     .chart-resize output { min-width: 31px; color: #cbd3d9; font: 10px var(--mono); }
+    .chart-zoom-controls { display: flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid #222a32; border-radius: 9px; background: #0d1217; }
+    .chart-zoom-controls button { border: 0; border-radius: 6px; padding: 5px 8px; color: #aeb8c0; background: transparent; font-size: 10px; font-weight: 620; cursor: pointer; }
+    .chart-zoom-controls button:hover:not(:disabled) { color: var(--green); background: #18211a; }
+    .chart-zoom-controls button:disabled { opacity: .38; cursor: default; }
+    .chart-zoom-level { min-width: 32px; color: #d4dbe0; font: 10px var(--mono); text-align: center; }
+    .chart-zoom-hint { color: #77838e; font-size: 8px; white-space: nowrap; }
     .chart-stage { position: relative; padding: 0 14px 7px 9px; min-height: calc(var(--chart-height, 300px) + 15px); }
-    #priceChart { display: block; width: 100%; height: var(--chart-height, 300px); cursor: crosshair; }
+    #priceChart { display: block; width: 100%; height: var(--chart-height, 300px); cursor: crosshair; touch-action: pan-y; }
+    #priceChart.zoomable { cursor: grab; }
+    #priceChart.panning { cursor: grabbing; }
     .chart-tooltip { position: absolute; display: none; pointer-events: none; z-index: 2; min-width: 137px; padding: 9px 10px; border: 1px solid #35404a; border-radius: 8px; background: rgba(10, 14, 18, .96); box-shadow: 0 8px 26px rgba(0, 0, 0, .35); font-size: 10px; }
     .tooltip-date { color: #87929e; margin-bottom: 5px; }
     .tooltip-price { color: #f2f5f7; font: 600 12px var(--mono); }
@@ -309,6 +317,13 @@
                   <button class="chart-mode active" data-chart-mode="line" aria-pressed="true">Line</button>
                   <button class="chart-mode" data-chart-mode="bars" aria-pressed="false">OHLC bars</button>
                 </div>
+                <div class="chart-zoom-controls" role="group" aria-label="Chart zoom">
+                  <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+                  <span class="chart-zoom-level" id="zoomLevel">1×</span>
+                  <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                  <button id="zoomReset" type="button" title="Show the full selected range">Reset</button>
+                </div>
+                <span class="chart-zoom-hint" id="chartZoomHint">Wheel to zoom · drag to pan</span>
                 <label class="chart-resize" for="chartHeight">Height
                   <input id="chartHeight" type="range" min="240" max="520" step="20" value="300" aria-label="Chart height"/>
                   <output id="chartHeightValue" for="chartHeight">300px</output>
@@ -317,7 +332,7 @@
             </div>
           </div>
           <div class="chart-stage" id="chartStage">
-            <canvas id="priceChart" aria-label="Ethereum price and trading volume chart"></canvas>
+            <canvas id="priceChart" aria-label="Ethereum price and trading volume chart" aria-describedby="chartZoomHint"></canvas>
             <div class="chart-tooltip" id="chartTooltip"><div class="tooltip-date" id="tooltipDate"></div><div class="tooltip-price" id="tooltipPrice"></div><div class="tooltip-ohlc" id="tooltipOhlc" hidden></div><div class="tooltip-volume" id="tooltipVolume"></div></div>
             <div class="chart-error" id="chartError"><strong id="errorTitle">Market data unavailable</strong><p id="errorMessage">The live feed could not be reached. Check your connection and try again.</p><button class="retry-button" id="retryButton">Try again</button></div>
           </div>
@@ -389,7 +404,7 @@
       const $ = (id) => document.getElementById(id);
       const HOLDING_KEY = "etherwatch-reference-holding-v1";
       const CHART_PREFS_KEY = "etherwatch-chart-preferences-v1";
-      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
+      const state = { stats: null, supply: null, candles: [], range: "1D", chartMode: "line", chartHeight: 300, zoomLevel: 1, zoomStart: 0, usdToPhp: null, fxRateDate: null, holdingCurrency: "USD", lastUpdated: null, loading: false, refreshTimer: null, chartTimer: null, networkTimer: null };
       const RANGE = {
         "15M": { seconds: 900, granularity: 60, label: "Last 15 minutes" },
         "1D": { seconds: 86400, granularity: 300, label: "Last day" },
@@ -585,6 +600,7 @@
         } finally { if (!quiet) setBusy(false); }
       }
       async function loadChart(rangeKey, { quiet = false } = {}) {
+        const rangeChanged = state.range !== rangeKey;
         if (!quiet) {
           $("chartError").classList.remove("visible");
           $("chartRangeLabel").textContent = RANGE[rangeKey].label;
@@ -593,7 +609,9 @@
         try {
           const candles = await fetchCandles(rangeKey);
           state.candles = candles;
+          if (rangeChanged) { state.zoomLevel = 1; state.zoomStart = 0; }
           state.range = rangeKey;
+          updateZoomControls();
           $("pointCount").textContent = `${candles.length} data points`;
           drawChart();
           clearError();
@@ -613,6 +631,51 @@
         $("priceLegendMark").className = state.chartMode === "line" ? "legend-line" : "legend-candle";
         $("priceChart").setAttribute("aria-label", state.chartMode === "line" ? "Ethereum price line and trading volume chart" : "Ethereum OHLC price bars and trading volume chart");
       }
+      function maxChartZoom() {
+        const total = state.candles.length;
+        return total > 5 ? Math.min(32, total / 5) : 1;
+      }
+      function getVisibleWindow() {
+        const total = state.candles.length;
+        if (!total) return { start: 0, count: 0, points: [] };
+        state.zoomLevel = Math.max(1, Math.min(maxChartZoom(), state.zoomLevel));
+        const count = Math.min(total, Math.max(Math.min(5, total), Math.ceil(total / state.zoomLevel)));
+        const start = Math.max(0, Math.min(total - count, Math.round(state.zoomStart)));
+        state.zoomStart = start;
+        return { start, count, points: state.candles.slice(start, start + count) };
+      }
+      function updateZoomControls() {
+        const window = getVisibleWindow(), zoom = state.zoomLevel;
+        const zoomLabel = zoom === 1 ? "1×" : (Math.round(zoom * 10) / 10).toFixed(1).replace(/\.0$/, "") + "×";
+        $("zoomLevel").textContent = zoomLabel;
+        $("zoomOut").disabled = zoom <= 1.001;
+        $("zoomIn").disabled = zoom >= maxChartZoom() - .001;
+        $("zoomReset").disabled = zoom <= 1.001;
+        $("priceChart").classList.toggle("zoomable", zoom > 1.001);
+        $("pointCount").textContent = window.count === state.candles.length
+          ? state.candles.length + " data points"
+          : window.count + " of " + state.candles.length + " points · " + zoomLabel;
+      }
+      function zoomTo(nextZoom, anchorRatio = .5) {
+        const total = state.candles.length;
+        if (!total) return false;
+        const oldWindow = getVisibleWindow(), oldZoom = state.zoomLevel;
+        const ratio = Math.max(0, Math.min(1, anchorRatio));
+        const anchorIndex = oldWindow.start + ratio * Math.max(0, oldWindow.count - 1);
+        state.zoomLevel = Math.max(1, Math.min(maxChartZoom(), nextZoom));
+        const nextCount = Math.min(total, Math.max(Math.min(5, total), Math.ceil(total / state.zoomLevel)));
+        state.zoomStart = Math.max(0, Math.min(total - nextCount, Math.round(anchorIndex - ratio * Math.max(0, nextCount - 1))));
+        updateZoomControls();
+        if (Math.abs(oldZoom - state.zoomLevel) < .001) return false;
+        drawChart();
+        return true;
+      }
+      function resetChartZoom() {
+        state.zoomLevel = 1;
+        state.zoomStart = 0;
+        updateZoomControls();
+        drawChart();
+      }
       function loadChartPreferences() {
         try {
           const saved = JSON.parse(localStorage.getItem(CHART_PREFS_KEY) || "null");
@@ -624,6 +687,7 @@
         $("chartHeightValue").textContent = state.chartHeight + "px";
         $("chartStage").style.setProperty("--chart-height", state.chartHeight + "px");
         updateChartControls();
+        updateZoomControls();
       }
       function saveChartPreferences() {
         try { localStorage.setItem(CHART_PREFS_KEY, JSON.stringify({ mode: state.chartMode, height: state.chartHeight })); }
@@ -637,7 +701,8 @@
         canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
-        const points = state.candles;
+        const points = getVisibleWindow().points;
+        updateZoomControls();
         if (!points.length) return;
         const left = 63, right = width - 13, top = 17, plotBottom = height - 87, volTop = height - 61, volBottom = height - 30;
         const values = state.chartMode === "bars"
@@ -762,7 +827,7 @@
         pnlEl.classList.toggle("pnl-negative", Number.isFinite(pnl) && pnl < 0);
       }
       function tooltipAt(event) {
-        const points = state.candles; if (!points.length) return;
+        const points = getVisibleWindow().points; if (!points.length) return;
         const canvas = $("priceChart"), rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left, left = 63, right = rect.width - 13;
         const index = Math.max(0, Math.min(points.length - 1, Math.round(((x - left) / Math.max(1, right - left)) * (points.length - 1))));
@@ -781,8 +846,49 @@
         tooltip.style.left = Math.max(8, Math.min(px, stageRect.width - 155)) + "px";
         tooltip.style.top = Math.max(4, event.clientY - stageRect.top - 12) + "px";
       }
-      $("priceChart").addEventListener("mousemove", tooltipAt);
-      $("priceChart").addEventListener("mouseleave", () => { $("chartTooltip").style.display = "none"; });
+      const chartCanvas = $("priceChart");
+      let panGesture = null;
+      chartCanvas.addEventListener("pointerdown", (event) => {
+        if (state.zoomLevel <= 1.001 || (event.pointerType === "mouse" && event.button !== 0)) return;
+        const window = getVisibleWindow();
+        panGesture = { pointerId: event.pointerId, startX: event.clientX, startIndex: window.start, visibleCount: window.count };
+        chartCanvas.setPointerCapture(event.pointerId);
+        chartCanvas.classList.add("panning");
+        $("chartTooltip").style.display = "none";
+      });
+      chartCanvas.addEventListener("pointermove", (event) => {
+        if (panGesture && panGesture.pointerId === event.pointerId) {
+          const rect = chartCanvas.getBoundingClientRect();
+          const pointsPerPixel = Math.max(0, panGesture.visibleCount - 1) / Math.max(1, rect.width - 76);
+          const delta = event.clientX - panGesture.startX;
+          const maxStart = Math.max(0, state.candles.length - panGesture.visibleCount);
+          state.zoomStart = Math.max(0, Math.min(maxStart, Math.round(panGesture.startIndex - delta * pointsPerPixel)));
+          updateZoomControls();
+          drawChart();
+        } else {
+          tooltipAt(event);
+        }
+      });
+      const stopChartPan = (event) => {
+        if (!panGesture || panGesture.pointerId !== event.pointerId) return;
+        panGesture = null;
+        chartCanvas.classList.remove("panning");
+        if (chartCanvas.hasPointerCapture(event.pointerId)) chartCanvas.releasePointerCapture(event.pointerId);
+      };
+      chartCanvas.addEventListener("pointerup", stopChartPan);
+      chartCanvas.addEventListener("pointercancel", stopChartPan);
+      chartCanvas.addEventListener("pointerleave", () => {
+        if (!panGesture) $("chartTooltip").style.display = "none";
+      });
+      chartCanvas.addEventListener("wheel", (event) => {
+        const rect = chartCanvas.getBoundingClientRect();
+        const ratio = (event.clientX - rect.left - 63) / Math.max(1, rect.width - 76);
+        const didZoom = zoomTo(state.zoomLevel * (event.deltaY < 0 ? 1.25 : .8), ratio);
+        if (didZoom) event.preventDefault();
+      }, { passive: false });
+      $("zoomIn").addEventListener("click", () => { zoomTo(state.zoomLevel * 1.5); });
+      $("zoomOut").addEventListener("click", () => { zoomTo(state.zoomLevel / 1.5); });
+      $("zoomReset").addEventListener("click", resetChartZoom);
       [$("holdingAmount"), $("holdingCost")].forEach((input) => input.addEventListener("input", () => { saveHolding(); recalcHolding(); }));
       $("holdingCurrency").addEventListener("change", () => {
         const nextCurrency = $("holdingCurrency").value, previousCurrency = state.holdingCurrency;
